@@ -1,0 +1,277 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'ahmedseid436@gmail.com'
+      );
+    }
+
+    function isVerifiedTeamMember() {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'member';
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'department', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'role', 'department', 'photoURL', 'createdAt', 'updatedAt']) &&
+        data.uid is string && isValidId(data.uid) && data.uid == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.role is string && data.role in ['member', 'viewer', 'admin'] &&
+        data.department is string && data.department.size() <= 80 &&
+        (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'createdAt', 'updatedAt']) &&
+        data.uid is string && isValidId(data.uid) && data.uid == userId &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspaceState(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'datasetPeriod',
+          'approvalOverrides',
+          'kpiStatusOverrides',
+          'thresholdConfig',
+          'completedTaskIds',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'datasetPeriod',
+          'approvalOverrides',
+          'kpiStatusOverrides',
+          'thresholdConfig',
+          'completedTaskIds',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string && isValidId(data.ownerId) && data.ownerId == userId &&
+        data.datasetPeriod is string && data.datasetPeriod in ['ytd2026_live', 'jan2027_csv', 'nov2026_pdf'] &&
+        data.approvalOverrides is map && data.approvalOverrides.size() <= 25 &&
+        data.kpiStatusOverrides is map && data.kpiStatusOverrides.size() <= 25 &&
+        data.thresholdConfig is map && data.thresholdConfig.size() <= 10 &&
+        data.completedTaskIds is list && data.completedTaskIds.size() <= 30 &&
+        (data.completedTaskIds.size() == 0 || (data.completedTaskIds[0] is string && data.completedTaskIds[0].size() <= 64)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSharedOperations(data, workspaceId) {
+      return data.keys().hasAll([
+          'workspaceId',
+          'version',
+          'datasetPeriod',
+          'approvalOverrides',
+          'kpiStatusOverrides',
+          'thresholdConfig',
+          'completedTaskIds',
+          'skus',
+          'orders',
+          'lastUpdatedBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'workspaceId',
+          'version',
+          'datasetPeriod',
+          'approvalOverrides',
+          'kpiStatusOverrides',
+          'thresholdConfig',
+          'completedTaskIds',
+          'skus',
+          'orders',
+          'lastUpdatedBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.workspaceId is string && isValidId(data.workspaceId) && data.workspaceId == workspaceId &&
+        workspaceId == 'dkt_ethiopia_main' &&
+        data.version is int && data.version >= 1 &&
+        data.datasetPeriod is string && data.datasetPeriod in ['ytd2026_live', 'jan2027_csv', 'nov2026_pdf'] &&
+        data.approvalOverrides is map && data.approvalOverrides.size() <= 25 &&
+        data.kpiStatusOverrides is map && data.kpiStatusOverrides.size() <= 25 &&
+        data.thresholdConfig is map && data.thresholdConfig.size() <= 10 &&
+        data.completedTaskIds is list && data.completedTaskIds.size() <= 30 &&
+        (data.completedTaskIds.size() == 0 || (data.completedTaskIds[0] is string && data.completedTaskIds[0].size() <= 64)) &&
+        data.skus is list && data.skus.size() <= 50 &&
+        data.orders is list && data.orders.size() <= 50 &&
+        data.lastUpdatedBy is map && data.lastUpdatedBy.size() <= 6 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list, write: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().role in ['member', 'viewer'] &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'department', 'photoURL', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if false;
+
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(docId) &&
+          docId == 'info' &&
+          isOwner(userId) &&
+          isValidUserPrivateInfo(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+
+        allow update: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(docId) &&
+          docId == 'info' &&
+          isOwner(userId) &&
+          isValidUserPrivateInfo(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(docId) && isAdmin();
+      }
+    }
+
+    match /workspaces/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidWorkspaceState(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidWorkspaceState(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'datasetPeriod',
+              'approvalOverrides',
+              'kpiStatusOverrides',
+              'thresholdConfig',
+              'completedTaskIds',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    match /shared_operations/{workspaceId} {
+      allow get: if isValidId(workspaceId) && workspaceId == 'dkt_ethiopia_main' && isVerifiedUser();
+      allow list: if false;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(workspaceId) &&
+        isValidSharedOperations(incoming(), workspaceId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || isVerifiedTeamMember());
+
+      allow update: if isVerifiedUser() &&
+        isValidId(workspaceId) &&
+        isValidSharedOperations(incoming(), workspaceId) &&
+        incoming().workspaceId == existing().workspaceId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isVerifiedTeamMember() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'version',
+              'datasetPeriod',
+              'approvalOverrides',
+              'kpiStatusOverrides',
+              'thresholdConfig',
+              'completedTaskIds',
+              'skus',
+              'orders',
+              'lastUpdatedBy',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if false;
+    }
+  }
+}

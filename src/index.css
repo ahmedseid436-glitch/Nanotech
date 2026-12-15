@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Public Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-dkt-red: #C81E24;
+  --color-dkt-red-dark: #9E1419;
+  --color-dkt-teal: #0E4D6B;
+  --color-dkt-teal-dark: #0A3A52;
+  --color-status-ok: #16A34A;
+  --color-status-watch: #D97706;
+  --color-status-risk: #DC2626;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@keyframes kpi-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes kpi-indicator-settle {
+  0% {
+    opacity: 0.45;
+    transform: translateY(3px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-kpi-shimmer {
+  animation: kpi-shimmer 750ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-kpi-shimmer-loop {
+  animation: kpi-shimmer 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-kpi-settle {
+  animation: kpi-indicator-settle 320ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-kpi-shimmer,
+  .animate-kpi-shimmer-loop,
+  .animate-kpi-settle {
+    animation: none !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}

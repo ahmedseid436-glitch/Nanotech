@@ -1,0 +1,216 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated DKT Ethiopia dashboard user profile (non-PII operational identity).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["member", "viewer", "admin"]
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "role", "department", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII record for authenticated user (email address).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "UserWorkspaceState": {
+      "title": "UserWorkspaceState",
+      "description": "Persisted user KPI approvals, status overrides, threshold rules, and task checkoffs.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "datasetPeriod": {
+          "type": "string",
+          "enum": ["ytd2026_live", "jan2027_csv", "nov2026_pdf"]
+        },
+        "approvalOverrides": {
+          "type": "object"
+        },
+        "kpiStatusOverrides": {
+          "type": "object"
+        },
+        "thresholdConfig": {
+          "type": "object"
+        },
+        "completedTaskIds": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "datasetPeriod",
+        "approvalOverrides",
+        "kpiStatusOverrides",
+        "thresholdConfig",
+        "completedTaskIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Trusted admin role marker keyed by user UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["uid"]
+    },
+    "SharedOperationsWorkspace": {
+      "title": "SharedOperationsWorkspace",
+      "description": "Shared real-time DKT Ethiopia operational KPIs, stock status, procurement orders, and routine task states.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "datasetPeriod": {
+          "type": "string",
+          "enum": ["ytd2026_live", "jan2027_csv", "nov2026_pdf"]
+        },
+        "approvalOverrides": {
+          "type": "object"
+        },
+        "kpiStatusOverrides": {
+          "type": "object"
+        },
+        "thresholdConfig": {
+          "type": "object"
+        },
+        "completedTaskIds": {
+          "type": "array"
+        },
+        "skus": {
+          "type": "array"
+        },
+        "orders": {
+          "type": "array"
+        },
+        "lastUpdatedBy": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "workspaceId",
+        "version",
+        "datasetPeriod",
+        "approvalOverrides",
+        "kpiStatusOverrides",
+        "thresholdConfig",
+        "completedTaskIds",
+        "skus",
+        "orders",
+        "lastUpdatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public-safe operational profile for each signed-in user."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated PII subcollection storing user email, readable/writable only by owner or admin."
+    },
+    "/workspaces/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspaceState" },
+      "description": "Owner-scoped operational dashboard state synced across devices."
+    },
+    "/shared_operations/{workspaceId}": {
+      "schema": { "$ref": "#/entities/SharedOperationsWorkspace" },
+      "description": "Shared real-time operations workspace synchronized across authenticated DKT Ethiopia roles."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Server-managed admin registry."
+    }
+  }
+}

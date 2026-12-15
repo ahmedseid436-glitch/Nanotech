@@ -1,0 +1,8 @@
+{
+  "name": " DKT Ethiopia Operations \u0026 Stock Status Dashboard (Jan 2027)",
+  "description": "Senior Management Team (SMT) executive presentation, real-time inventory tracking, procurement pipeline analytics, and corporate KPI scorecard for DKT Ethiopia Operations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

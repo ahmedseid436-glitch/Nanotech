@@ -1,0 +1,441 @@
+import { useEffect, useState } from 'react';
+import { CheckCircle2, FileCheck2, RotateCcw, X } from 'lucide-react';
+import type { KpiHistoricalPoint, KpiRecord, KpiStatus } from '../types/dashboard';
+import { computeKpiAchievementAndStatus } from '../utils/analytics';
+import { StatusText } from './StatusText';
+import { AnimatedAchievementBar, AnimatedMetricValue } from './AnimatedAchievementBar';
+
+export interface KpiStatusOverride {
+  actualRaw: string;
+  status: KpiStatus;
+  approval: KpiRecord['approval'];
+  verifiedSourceRef: string;
+  historicalPoints: KpiHistoricalPoint[];
+  remark: string;
+  updatedAt: string;
+}
+
+interface KpiStatusUpdateModalProps {
+  open: boolean;
+  kpis: KpiRecord[];
+  initialCode: string | null;
+  overrides: Record<string, KpiStatusOverride>;
+  onClose: () => void;
+  onSave: (code: string, update: KpiStatusOverride) => void;
+  onResetKpi: (code: string) => void;
+}
+
+const STATUS_OPTIONS: KpiStatus[] = ['On Track', 'Watch', 'At Risk', 'Pending'];
+const HISTORICAL_QUARTERS = ['Q1 2026', 'Q2 2026', 'Q3 2026', 'Q4 2026'] as const;
+
+export function KpiStatusUpdateModal({
+  open,
+  kpis,
+  initialCode,
+  overrides,
+  onClose,
+  onSave,
+  onResetKpi,
+}: KpiStatusUpdateModalProps) {
+  const [selectedCode, setSelectedCode] = useState<string>(initialCode ?? kpis[0]?.code ?? 'K1');
+  const [actualRaw, setActualRaw] = useState('');
+  const [status, setStatus] = useState<KpiStatus>('Pending');
+  const [autoStatus, setAutoStatus] = useState(true);
+  const [approval, setApproval] = useState<KpiRecord['approval']>('Pending Verification');
+  const [verifiedSourceRef, setVerifiedSourceRef] = useState('');
+  const [quarterValues, setQuarterValues] = useState<Record<string, string>>({
+    'Q1 2026': '',
+    'Q2 2026': '',
+    'Q3 2026': '',
+    'Q4 2026': '',
+  });
+  const [remark, setRemark] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const selectedKpi = kpis.find((k) => k.code === selectedCode) ?? kpis[0];
+
+  useEffect(() => {
+    if (!open) return;
+    const code = initialCode ?? kpis[0]?.code ?? 'K1';
+    setSelectedCode(code);
+  }, [open, initialCode, kpis]);
+
+  useEffect(() => {
+    if (!open || !selectedKpi) return;
+    setActualRaw(selectedKpi.actualRaw === 'Pending' ? '' : selectedKpi.actualRaw);
+    setStatus(selectedKpi.status);
+    setApproval(selectedKpi.approval);
+    setVerifiedSourceRef(selectedKpi.verifiedSourceRef ?? '');
+    const qMap: Record<string, string> = {
+      'Q1 2026': '',
+      'Q2 2026': '',
+      'Q3 2026': '',
+      'Q4 2026': '',
+    };
+    for (const pt of selectedKpi.historicalPoints ?? []) {
+      if (pt.period in qMap) {
+        qMap[pt.period] = pt.actualRaw;
+      }
+    }
+    setQuarterValues(qMap);
+    setRemark(selectedKpi.remark);
+    setAutoStatus(true);
+    setError(null);
+  }, [open, selectedKpi?.code]);
+
+  if (!open || !selectedKpi) return null;
+
+  const computedPreview = computeKpiAchievementAndStatus(
+    selectedKpi.code,
+    actualRaw,
+    selectedKpi.target
+  );
+  const effectiveStatus: KpiStatus = autoStatus ? computedPreview.status : status;
+  const hasOverride = Boolean(overrides[selectedKpi.code]);
+
+  const handleActualChange = (nextVal: string) => {
+    setActualRaw(nextVal);
+    setError(null);
+    if (autoStatus) {
+      const nextEval = computeKpiAchievementAndStatus(
+        selectedKpi.code,
+        nextVal,
+        selectedKpi.target
+      );
+      setStatus(nextEval.status);
+    }
+  };
+
+  const handleSelectStatus = (nextStatus: KpiStatus) => {
+    setAutoStatus(false);
+    setStatus(nextStatus);
+    setError(null);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedActual = actualRaw.trim();
+    const trimmedSource = verifiedSourceRef.trim();
+
+    if (!trimmedActual && effectiveStatus !== 'Pending') {
+      setError('Enter a YTD 2026 actual value (e.g. 92%, 28 Days, 1hr up to 2hrs) or select Pending.');
+      return;
+    }
+
+    if ((trimmedActual && effectiveStatus !== 'Pending') && !trimmedSource) {
+      setError('Specify a verifiable data source or sheet reference (e.g., SAP B1 Ledger / Tracking Sheet) to validate YTD 2026 performance.');
+      return;
+    }
+
+    const historicalPoints: KpiHistoricalPoint[] = HISTORICAL_QUARTERS.map<KpiHistoricalPoint | null>((q) => {
+      const raw = (quarterValues[q] ?? '').trim();
+      if (!raw) return null;
+      const evalQ = computeKpiAchievementAndStatus(selectedKpi.code, raw, selectedKpi.target);
+      return {
+        period: q,
+        actualRaw: raw,
+        achievementPct: evalQ.achievementPct,
+        targetRaw: selectedKpi.target,
+        sourceRef: trimmedSource || selectedKpi.dataSource,
+      };
+    }).filter((pt): pt is KpiHistoricalPoint => pt !== null);
+
+    if (trimmedActual && effectiveStatus !== 'Pending') {
+      historicalPoints.push({
+        period: 'YTD 2026',
+        actualRaw: trimmedActual,
+        achievementPct: computedPreview.achievementPct,
+        targetRaw: selectedKpi.target,
+        sourceRef: trimmedSource || selectedKpi.dataSource,
+      });
+    }
+
+    onSave(selectedKpi.code, {
+      actualRaw: trimmedActual || 'Pending',
+      status: effectiveStatus,
+      approval,
+      verifiedSourceRef: trimmedSource,
+      historicalPoints,
+      remark: remark.trim() || selectedKpi.remark,
+      updatedAt: new Date().toISOString(),
+    });
+    onClose();
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Update YTD 2026 KPI & Verifiable Source"
+    >
+      <div className="bg-white border border-slate-200 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+        {/* Header */}
+        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
+          <div>
+            <h2 className="font-display text-lg font-bold text-slate-900">
+              Update YTD 2026 KPI &amp; Verifiable Source (K1–K20)
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Verified entries update Executive Overview cards, Historical &amp; Quarterly Forecasts, Alerts, and SMT PowerPoint exports.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close update KPI status modal"
+            className="p-1.5 text-slate-500 hover:text-slate-900 rounded-md cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Form Body */}
+        <form onSubmit={handleSubmit} className="overflow-y-auto px-6 py-5 space-y-4 text-xs">
+          {/* KPI Picker */}
+          <div className="space-y-1.5">
+            <label htmlFor="kpi-status-select" className="block font-semibold text-slate-700">
+              Select KPI Indicator
+            </label>
+            <select
+              id="kpi-status-select"
+              value={selectedKpi.code}
+              onChange={(e) => setSelectedCode(e.target.value)}
+              className="w-full px-3 py-2 border border-slate-300 rounded-md bg-white text-slate-900 font-medium focus:outline-none focus:border-[#0E4D6B]"
+            >
+              {kpis.map((k) => (
+                <option key={k.code} value={k.code}>
+                  {k.code} · {k.name} ({k.department})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* KPI Context Summary */}
+          <div className="bg-slate-50 border border-slate-200 rounded-md p-3.5 grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div>
+              <p className="text-[11px] text-slate-500">Function &amp; Type</p>
+              <p className="font-semibold text-slate-900 mt-0.5">{selectedKpi.department}</p>
+              <p className="text-[11px] text-slate-500">{selectedKpi.type}</p>
+            </div>
+            <div>
+              <p className="text-[11px] text-slate-500">2027 Target SLA</p>
+              <p className="font-mono font-bold text-[#0E4D6B] mt-0.5">{selectedKpi.target}</p>
+              <p className="text-[11px] text-slate-500">Owner: {selectedKpi.owner}</p>
+            </div>
+            <div className="col-span-2 sm:col-span-1 space-y-1.5">
+              <p className="text-[11px] text-slate-500">Preview Achievement</p>
+              <p className="font-mono font-bold text-slate-900">
+                <AnimatedMetricValue
+                  value={computedPreview.achievementPct}
+                  suffix="%"
+                  fallback="Pending"
+                />
+              </p>
+              <AnimatedAchievementBar
+                percentage={computedPreview.achievementPct}
+                status={effectiveStatus}
+                updateKey={`${selectedCode}|${actualRaw}|${effectiveStatus}`}
+                ariaLabel="Preview KPI achievement progress"
+              />
+              <StatusText status={effectiveStatus} className="text-[11px]" />
+            </div>
+          </div>
+
+          {/* YTD 2026 Actual Value + Verifiable Data Source */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="kpi-actual-input" className="font-semibold text-slate-700">
+                  YTD 2026 Actual Value
+                </label>
+                <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={autoStatus}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setAutoStatus(checked);
+                      if (checked) {
+                        setStatus(computedPreview.status);
+                      }
+                    }}
+                    className="rounded border-slate-300 text-[#0E4D6B]"
+                  />
+                  Auto status
+                </label>
+              </div>
+              <input
+                id="kpi-actual-input"
+                type="text"
+                value={actualRaw}
+                onChange={(e) => handleActualChange(e.target.value)}
+                placeholder="e.g., 95%, 27 Days, 1.5 hrs, 0%"
+                className="w-full px-3 py-2 border border-slate-300 rounded-md font-mono text-slate-900 focus:outline-none focus:border-[#0E4D6B]"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="kpi-source-ref" className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+                <FileCheck2 className="w-3.5 h-3.5 text-[#0E4D6B]" />
+                Verifiable Data Source / Document Ref
+              </label>
+              <input
+                id="kpi-source-ref"
+                type="text"
+                value={verifiedSourceRef}
+                onChange={(e) => {
+                  setVerifiedSourceRef(e.target.value);
+                  setError(null);
+                }}
+                placeholder={`e.g., ${selectedKpi.dataSource} (Dec 2026)`}
+                className="w-full px-3 py-2 border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:border-[#0E4D6B]"
+              />
+            </div>
+          </div>
+
+          {/* 2026 Historical Quarterly Data Points */}
+          <div className="space-y-1.5">
+            <span className="block font-semibold text-slate-700">
+              2026 Quarterly Historical Actuals (Optional — populates Breakdown Chart &amp; Forecasts)
+            </span>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {HISTORICAL_QUARTERS.map((q) => (
+                <div key={q}>
+                  <label htmlFor={`hist-${q}`} className="block text-[11px] font-mono text-slate-500 mb-1">
+                    {q}
+                  </label>
+                  <input
+                    id={`hist-${q}`}
+                    type="text"
+                    value={quarterValues[q] ?? ''}
+                    onChange={(e) =>
+                      setQuarterValues((prev) => ({ ...prev, [q]: e.target.value }))
+                    }
+                    placeholder="Value"
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md font-mono text-slate-900 focus:outline-none focus:border-[#0E4D6B]"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Explicit Status Selector */}
+          <div className="space-y-1.5">
+            <span className="block font-semibold text-slate-700">KPI Status</span>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-label="Select KPI status">
+              {STATUS_OPTIONS.map((opt) => {
+                const isSelected = effectiveStatus === opt;
+                const activeStyles =
+                  opt === 'On Track'
+                    ? 'bg-[#16A34A] border-[#16A34A] text-white'
+                    : opt === 'Watch'
+                    ? 'bg-[#D97706] border-[#D97706] text-white'
+                    : opt === 'At Risk'
+                    ? 'bg-[#C81E24] border-[#C81E24] text-white'
+                    : 'bg-slate-600 border-slate-600 text-white';
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => handleSelectStatus(opt)}
+                    aria-pressed={isSelected}
+                    className={`px-3 py-2 rounded-md border text-xs font-semibold transition-colors cursor-pointer ${
+                      isSelected
+                        ? activeStyles
+                        : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    {opt}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Approval Gate */}
+          <div className="space-y-1.5">
+            <span className="block font-semibold text-slate-700">Verification / Approval Gate</span>
+            <div className="grid grid-cols-2 gap-2">
+              {(['Verified & Approved', 'Pending Verification'] as const).map((gate) => {
+                const active = approval === gate;
+                return (
+                  <button
+                    key={gate}
+                    type="button"
+                    onClick={() => setApproval(gate)}
+                    aria-pressed={active}
+                    className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md border text-xs font-medium cursor-pointer ${
+                      active
+                        ? 'border-[#0E4D6B] bg-[#0E4D6B]/10 text-[#0E4D6B] font-semibold'
+                        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    {gate}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Remark */}
+          <div className="space-y-1.5">
+            <label htmlFor="kpi-remark-input" className="block font-semibold text-slate-700">
+              Validation Note / Remediation Plan
+            </label>
+            <textarea
+              id="kpi-remark-input"
+              rows={2}
+              value={remark}
+              onChange={(e) => setRemark(e.target.value)}
+              placeholder="Document source verification, YTD 2026 audit notes, or remediation step..."
+              className="w-full px-3 py-2 border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:border-[#0E4D6B]"
+            />
+          </div>
+
+          {error && (
+            <p role="alert" className="text-xs font-medium text-[#B91C1C]">
+              {error}
+            </p>
+          )}
+
+          {/* Footer Actions */}
+          <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              {hasOverride && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onResetKpi(selectedKpi.code);
+                    onClose();
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Clear {selectedKpi.code} Entry
+                </button>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-md hover:bg-slate-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 text-xs font-semibold text-white bg-[#0E4D6B] hover:bg-[#0A3A52] rounded-md cursor-pointer"
+              >
+                Save Verified YTD 2026 KPI
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
