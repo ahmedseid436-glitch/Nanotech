@@ -15,7 +15,7 @@ import {
 } from './analytics';
 
 export const STANDARD_HUB_BRANCHES = [
-  'Jacros Central WH',
+  'DKT Central Warehouse',
   'Addis Ababa',
   'Adama',
   'Dire Dawa',
@@ -31,7 +31,7 @@ export const PIPELINE_STATUS_CSV_BANNER = 'DKT Ethiopia – Pipeline Shipment St
 
 /**
  * Exact column sequence matching the attached DKT Ethiopia Weekly Stock Status CSV.
- * `CWH` maps to internal Central Warehouse (`Jacros Central WH`).
+ * `CWH` maps to internal Central Warehouse (`DKT Central Warehouse`).
  */
 export const WEEKLY_STOCK_CSV_BRANCH_COLUMNS = [
   { header: 'Adama', branch: 'Adama' },
@@ -41,7 +41,7 @@ export const WEEKLY_STOCK_CSV_BRANCH_COLUMNS = [
   { header: 'Dire Dawa', branch: 'Dire Dawa' },
   { header: 'Hawassa', branch: 'Hawassa' },
   { header: 'Jimma', branch: 'Jimma' },
-  { header: 'CWH', branch: 'Jacros Central WH' },
+  { header: 'CWH', branch: 'DKT Central Warehouse' },
 ] as const;
 
 const BRANCH_HEADER_CANDIDATES: Record<string, string[]> = {
@@ -53,14 +53,16 @@ const BRANCH_HEADER_CANDIDATES: Record<string, string[]> = {
   Hawassa: ['Hawassa SOH', 'Hawassa'],
   Jimma: ['Jimma SOH', 'Jimma'],
   Mekelle: ['Mekelle SOH', 'Mekelle'],
-  'Jacros Central WH': [
+  'DKT Central Warehouse': [
     'CWH',
     'CWH SOH',
-    'Jacros Central WH SOH',
-    'Jacros Central WH',
-    'Jacros WH',
+    'DKT Central Warehouse',
+    'DKT Central WH',
+    'DKT Central WH SOH',
     'Central Warehouse',
     'Central WH',
+    'Jacros Central WH SOH',
+    'Jacros Central WH',
   ],
 };
 
@@ -183,7 +185,7 @@ export function createDefaultRegions(
 ): RegionalStockBalance[] {
   const targetBranches = branches.length > 0 ? branches : STANDARD_HUB_BRANCHES;
   const rawWeights = targetBranches.map((b) =>
-    b.toLowerCase().includes('jacros') || b.toLowerCase() === 'cwh'
+    b.toLowerCase().includes('central') || b.toLowerCase().includes('jacros') || b.toLowerCase() === 'cwh'
       ? 0.43
       : b.toLowerCase().includes('addis')
       ? 0.15
@@ -218,8 +220,8 @@ function resolveBranchSohFromSku(sku: StockSku, branchName: string): number {
   const byBranch = new Map(sku.regions.map((r) => [r.branch.toLowerCase(), r.sohUnits]));
   const direct = byBranch.get(branchName.toLowerCase());
   if (direct !== undefined) return direct;
-  if (branchName === 'Jacros Central WH') {
-    return byBranch.get('cwh') ?? 0;
+  if (branchName === 'DKT Central Warehouse') {
+    return byBranch.get('cwh') ?? byBranch.get('jacros central wh') ?? 0;
   }
   return 0;
 }
@@ -291,7 +293,7 @@ export function exportWeeklyStockTemplateCsv(skus: StockSku[]): string {
         { branch: 'Dire Dawa', sohUnits: 222048, monthlyDemand: 38000, mos: 5.84, status: 'Healthy' },
         { branch: 'Hawassa', sohUnits: 32256, monthlyDemand: 31000, mos: 1.04, status: 'Critical' },
         { branch: 'Jimma', sohUnits: 130752, monthlyDemand: 25000, mos: 5.23, status: 'Healthy' },
-        { branch: 'Jacros Central WH', sohUnits: 0, monthlyDemand: 45000, mos: 0, status: 'Stockout' },
+        { branch: 'DKT Central Warehouse', sohUnits: 0, monthlyDemand: 45000, mos: 0, status: 'Stockout' },
       ],
     }),
     recomputeSkuMetrics({
@@ -317,7 +319,7 @@ export function exportWeeklyStockTemplateCsv(skus: StockSku[]): string {
         { branch: 'Dire Dawa', sohUnits: 0, monthlyDemand: 15, mos: 0, status: 'Stockout' },
         { branch: 'Hawassa', sohUnits: 0, monthlyDemand: 15, mos: 0, status: 'Stockout' },
         { branch: 'Jimma', sohUnits: 0, monthlyDemand: 13, mos: 0, status: 'Stockout' },
-        { branch: 'Jacros Central WH', sohUnits: 419, monthlyDemand: 35, mos: 11.97, status: 'Healthy' },
+        { branch: 'DKT Central Warehouse', sohUnits: 419, monthlyDemand: 35, mos: 11.97, status: 'Healthy' },
       ],
     }),
   ];
@@ -403,7 +405,7 @@ export function exportPipelineTemplateCsv(
       quantityUnits: 1500000,
       riskTag: 'HIGH RISK',
       origin: 'Senador (Foreign Supplier)',
-      currentStatus: 'Arriving to Jacros',
+      currentStatus: 'Arriving to DKT Central Warehouse',
       destination: 'CWH & Regional Branches',
       stageIndex: 4,
       edd: '22-Nov-26',
@@ -520,6 +522,69 @@ function matchesProductAlias(skuIdOrName: string, incomingName: string): boolean
   return false;
 }
 
+export function findBestSkuMatchIndex(
+  skus: StockSku[],
+  rawId: string,
+  rawName: string
+): number {
+  const normId = rawId.trim().toLowerCase();
+  const normName = rawName.trim().toLowerCase();
+
+  if (normId) {
+    const byId = skus.findIndex((s) => s.id.toLowerCase() === normId);
+    if (byId >= 0) return byId;
+  }
+
+  if (!normName) return -1;
+
+  // 1. Exact product name match
+  const byExactName = skus.findIndex((s) => s.name.trim().toLowerCase() === normName);
+  if (byExactName >= 0) return byExactName;
+
+  // 2. Product alias match against canonical SKU name
+  const byNameAlias = skus.findIndex((s) => matchesProductAlias(s.name, rawName));
+  if (byNameAlias >= 0) return byNameAlias;
+
+  // 3. Exact shortName match
+  const byShortName = skus.findIndex((s) => s.shortName.trim().toLowerCase() === normName);
+  if (byShortName >= 0) return byShortName;
+
+  // 4. Legacy ID alias fallback only when the SKU's own name aligns with its ID
+  return skus.findIndex(
+    (s) =>
+      matchesProductAlias(s.id, rawName) &&
+      (!s.name.trim() ||
+        matchesProductAlias(s.id, s.name) ||
+        slugifySkuId(s.name) === s.id.toLowerCase())
+  );
+}
+
+function ensureUniqueSkuId(baseId: string, existingSkus: StockSku[]): string {
+  const taken = new Set(existingSkus.map((s) => s.id.toLowerCase()));
+  if (!taken.has(baseId.toLowerCase())) return baseId;
+  let suffix = 2;
+  while (taken.has(`${baseId}-${suffix}`.toLowerCase())) {
+    suffix += 1;
+  }
+  return `${baseId}-${suffix}`;
+}
+
+export function upsertPreviewRow(
+  previewRows: ImportPreviewRow[],
+  entry: ImportPreviewRow
+): void {
+  const existingIdx = previewRows.findIndex((r) => r.key === entry.key);
+  if (existingIdx >= 0) {
+    const prevAction = previewRows[existingIdx].action;
+    previewRows[existingIdx] = {
+      ...entry,
+      action: prevAction === 'add' ? 'add' : entry.action,
+    };
+  } else {
+    previewRows.push(entry);
+  }
+}
+
 export interface ImportPreviewRow {
   key: string;
   label: string;
@@ -595,6 +660,7 @@ export function parseWeeklyStockCsv(
     nationalSoh: findColumnIndex(headers, [
       'Total',
       'National SOH',
+      'National Stock (SOH)',
       'Total SOH',
       'SOH',
       'Current Stock',
@@ -630,8 +696,8 @@ export function parseWeeklyStockCsv(
   }));
   const errors: string[] = [];
   const previewRows: ImportPreviewRow[] = [];
-  let updatedCount = 0;
-  let addedCount = 0;
+  const updatedIds = new Set<string>();
+  const addedIds = new Set<string>();
   let skippedCount = 0;
 
   for (let i = headerRowIdx + 1; i < lines.length; i += 1) {
@@ -656,15 +722,7 @@ export function parseWeeklyStockCsv(
       continue;
     }
 
-    const matchIndex = nextList.findIndex(
-      (s) =>
-        (rawId && s.id.toLowerCase() === rawId.toLowerCase()) ||
-        (rawName &&
-          (s.name.toLowerCase() === rawName.toLowerCase() ||
-            s.shortName.toLowerCase() === rawName.toLowerCase() ||
-            matchesProductAlias(s.id, rawName) ||
-            matchesProductAlias(s.name, rawName)))
-    );
+    const matchIndex = findBestSkuMatchIndex(nextList, rawId, rawName);
 
     const existing = matchIndex >= 0 ? nextList[matchIndex] : null;
     const hasBranchCols = presentBranchCols.some(
@@ -788,16 +846,19 @@ export function parseWeeklyStockCsv(
       );
 
       nextList[matchIndex] = updated;
-      updatedCount += 1;
-      previewRows.push({
+      if (!addedIds.has(updated.id)) {
+        updatedIds.add(updated.id);
+      }
+      upsertPreviewRow(previewRows, {
         key: updated.id,
         label: updated.name,
-        action: 'update',
+        action: addedIds.has(updated.id) ? 'add' : 'update',
         detail: `${updated.nationalSohUnits.toLocaleString()} ${updated.unitLabel} · ${updated.nationalMos.toFixed(2)}m SOH`,
       });
     } else {
       const displayName = rawName || rawId;
-      const newId = rawId ? slugifySkuId(rawId) : slugifySkuId(displayName);
+      const baseId = rawId ? slugifySkuId(rawId) : slugifySkuId(displayName);
+      const newId = ensureUniqueSkuId(baseId, nextList);
 
       // Determine the branches tracked by this CSV (e.g. 8 locations in attached DKT Weekly Stock CSV)
       const trackedBranches =
@@ -875,8 +936,8 @@ export function parseWeeklyStockCsv(
       );
 
       nextList.push(created);
-      addedCount += 1;
-      previewRows.push({
+      addedIds.add(created.id);
+      upsertPreviewRow(previewRows, {
         key: created.id,
         label: created.name,
         action: 'add',
@@ -887,8 +948,8 @@ export function parseWeeklyStockCsv(
 
   return {
     nextSkus: nextList,
-    updatedCount,
-    addedCount,
+    updatedCount: updatedIds.size,
+    addedCount: addedIds.size,
     skippedCount,
     errors,
     previewRows,
@@ -905,7 +966,7 @@ export function resolveStageIndexFromInput(
   }
   const combined = `${rawStageName ?? ''} ${rawStatus ?? ''}`.toLowerCase();
   if (combined.includes('received') || combined.includes('grn')) return 5;
-  if (combined.includes('jacros') || combined.includes('cwh') || combined.includes('arriving to')) return 4;
+  if (combined.includes('central') || combined.includes('jacros') || combined.includes('cwh') || combined.includes('arriving to')) return 4;
   if (combined.includes('port')) return 3;
   if (combined.includes('transit') || combined.includes('shipped') || combined.includes('sea')) return 2;
   if (combined.includes('po issued') || combined.includes('production')) return 1;
@@ -1040,8 +1101,8 @@ export function parsePipelineShipmentsCsv(
     regions: s.regions.map((r) => ({ ...r })),
   }));
   const previewRows: ImportPreviewRow[] = [];
-  let updatedCount = 0;
-  let addedCount = 0;
+  const updatedOrderCodes = new Set<string>();
+  const addedOrderCodes = new Set<string>();
   let skippedCount = 0;
 
   for (let i = headerRowIdx + 1; i < lines.length; i += 1) {
@@ -1184,17 +1245,19 @@ export function parsePipelineShipmentsCsv(
         );
         nextSkus = transitioned.skus;
       }
-      updatedCount += 1;
-      previewRows.push({
+      if (!addedOrderCodes.has(mergedOrder.orderCode)) {
+        updatedOrderCodes.add(mergedOrder.orderCode);
+      }
+      upsertPreviewRow(previewRows, {
         key: mergedOrder.orderCode,
         label: `${mergedOrder.orderCode} · ${mergedOrder.skuName}`,
-        action: 'update',
+        action: addedOrderCodes.has(mergedOrder.orderCode) ? 'add' : 'update',
         detail: `${SHIPMENT_STAGES[mergedOrder.stageIndex]} · ${mergedOrder.quantityLabel}`,
       });
     } else {
       nextOrders = [...nextOrders, mergedOrder];
-      addedCount += 1;
-      previewRows.push({
+      addedOrderCodes.add(mergedOrder.orderCode);
+      upsertPreviewRow(previewRows, {
         key: mergedOrder.orderCode,
         label: `${mergedOrder.orderCode} · ${mergedOrder.skuName}`,
         action: 'add',
@@ -1208,8 +1271,8 @@ export function parsePipelineShipmentsCsv(
   return {
     nextOrders,
     nextSkus,
-    updatedCount,
-    addedCount,
+    updatedCount: updatedOrderCodes.size,
+    addedCount: addedOrderCodes.size,
     skippedCount,
     errors: [],
     previewRows,

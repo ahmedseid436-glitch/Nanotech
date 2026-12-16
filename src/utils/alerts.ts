@@ -163,7 +163,7 @@ export function evaluateThresholdAlerts(
         title: `${sku.name} — Critical Stock-Out Risk`,
         currentValueLabel: `${sku.nationalMos.toFixed(2)} mo SOH`,
         thresholdLabel: `< ${config.stockCriticalMos.toFixed(1)} mo critical`,
-        ownerOrLocation: 'National SOH · Jacros Central WH & Regions',
+        ownerOrLocation: 'National SOH · DKT Central Warehouse & Regions',
         detail:
           sku.pipelineMos > 0
             ? `Incoming pipeline adds +${sku.pipelineMos.toFixed(2)} mo (Post-pipeline ${sku.totalMos.toFixed(2)} mo).`

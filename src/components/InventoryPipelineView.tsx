@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   ArrowRight,
+  BookOpen,
   CheckSquare,
   ExternalLink,
   FileSpreadsheet,
@@ -10,12 +11,15 @@ import {
   Radio,
   RotateCcw,
   Search,
+  ShieldAlert,
   SlidersHorizontal,
   Square,
   Table2,
 } from 'lucide-react';
 import type {
   DemandMonthPoint,
+  InventorySheetId,
+  MonthlyRiskOverride,
   PipelineMilestone,
   ProcurementOrder,
   RoutineTaskRecord,
@@ -23,6 +27,8 @@ import type {
   StockSku,
   WorkspaceActivityEntry,
 } from '../types/dashboard';
+import { MonthlyRiskMitigationSheet } from './MonthlyRiskMitigationSheet';
+import { InventoryUserGuideSheet } from './InventoryUserGuideSheet';
 import {
   CRITICAL_MOS_THRESHOLD,
   SHIPMENT_STAGES,
@@ -73,6 +79,10 @@ interface InventoryPipelineViewProps {
   onToggleTask?: (taskId: string) => void;
   recentActivity?: WorkspaceActivityEntry[];
   sseConnected?: boolean;
+  activeSheet?: InventorySheetId;
+  onChangeSheet?: (sheet: InventorySheetId) => void;
+  monthlyRiskOverrides?: Record<string, MonthlyRiskOverride>;
+  onSaveMonthlyRiskOverride?: (skuId: string, override: MonthlyRiskOverride) => void;
 }
 
 const STOCK_SORT_LABELS: Record<StockSortKey, string> = {
@@ -122,7 +132,17 @@ export function InventoryPipelineView({
   onToggleTask,
   recentActivity = [],
   sseConnected = false,
+  activeSheet: controlledSheet,
+  onChangeSheet,
+  monthlyRiskOverrides = {},
+  onSaveMonthlyRiskOverride,
 }: InventoryPipelineViewProps) {
+  const [internalSheet, setInternalSheet] = useState<InventorySheetId>('weekly');
+  const activeSheet = controlledSheet ?? internalSheet;
+  const setActiveSheet = (next: InventorySheetId) => {
+    setInternalSheet(next);
+    onChangeSheet?.(next);
+  };
   const [inspectedItemId, setInspectedItemId] = useState<string>(skus[0]?.id ?? '');
 
   // Weekly Stock Status Filters & Multi-Column Sort
@@ -212,15 +232,81 @@ export function InventoryPipelineView({
 
   return (
     <div className="space-y-6">
-      {/* Top 4-Column Real-Time Inventory Health Strip */}
-      <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+      {/* Sub-sheet navigation bar synced with Weekly Stock & Pipeline sidebar */}
+      <div
+        role="tablist"
+        aria-label="Weekly Stock & Pipeline Workbook Sheets"
+        className="bg-white border border-slate-200 rounded-lg p-1.5 flex flex-wrap items-center gap-1.5"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeSheet === 'weekly'}
+          onClick={() => setActiveSheet('weekly')}
+          className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+            activeSheet === 'weekly'
+              ? 'bg-[#0E4D6B] text-white'
+              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+          }`}
+        >
+          <Table2 className="w-3.5 h-3.5" />
+          <span>Weekly Stock &amp; Pipeline</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeSheet === 'monthly_risk'}
+          onClick={() => setActiveSheet('monthly_risk')}
+          className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+            activeSheet === 'monthly_risk'
+              ? 'bg-[#0E4D6B] text-white'
+              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+          }`}
+        >
+          <ShieldAlert className="w-3.5 h-3.5" />
+          <span>Monthly Stock Status &amp; Risk</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeSheet === 'user_guide'}
+          onClick={() => setActiveSheet('user_guide')}
+          className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+            activeSheet === 'user_guide'
+              ? 'bg-[#0E4D6B] text-white'
+              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+          }`}
+        >
+          <BookOpen className="w-3.5 h-3.5" />
+          <span>User Guide (Read Me)</span>
+        </button>
+      </div>
+
+      {activeSheet === 'monthly_risk' ? (
+        <MonthlyRiskMitigationSheet
+          skus={skus}
+          monthlyRiskOverrides={monthlyRiskOverrides}
+          canEdit={canEditStock || canEditPipeline}
+          onSaveOverride={(skuId, ov) => onSaveMonthlyRiskOverride?.(skuId, ov)}
+          onOpenStockEditor={onOpenStockEditor}
+          onOpenImportExport={() => onOpenImportExport('monthly_risk')}
+          onSwitchSheet={setActiveSheet}
+        />
+      ) : activeSheet === 'user_guide' ? (
+        <InventoryUserGuideSheet onSwitchSheet={setActiveSheet} />
+      ) : (
+        <>
+          {/* Top 4-Column Real-Time Inventory Health Strip */}
+          <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div>
             <h1 className="font-display text-xl font-bold text-slate-900">
               Weekly Stock Status &amp; Pipeline Shipment Status
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">
-              National Stock Status (Jacros Central WH + 8 Regional Branches incl. Dessie) · Policy Band: 5–12 Months MOS
+              National Stock Status (DKT Central Warehouse + 8 Regional Branches incl. Dessie) · Policy Band: 5–12 Months MOS
               {roleScopeLabel ? ` · ${roleScopeLabel}` : ''}
               {importStatusLabel ? ` · Active Update: ${importStatusLabel}` : ''}
             </p>
@@ -294,7 +380,7 @@ export function InventoryPipelineView({
               {orders.filter((o) => o.stageIndex < 5).length} / {orders.length}
             </p>
             <p className="text-xs text-slate-600 mt-1">
-              {orders.filter((o) => o.stageIndex === 3 || o.stageIndex === 4).length} at Djibouti Port / Jacros Central WH
+              {orders.filter((o) => o.stageIndex === 3 || o.stageIndex === 4).length} at Djibouti Port / DKT Central Warehouse
             </p>
           </div>
 
@@ -334,7 +420,7 @@ export function InventoryPipelineView({
               Clean Inventory Ledger — Ready for Verified Weekly Stock Entry
             </p>
             <p className="text-xs text-slate-500 max-w-lg mx-auto">
-              Import the weekly stock CSV across all hubs (Jacros Central WH, Addis Ababa, Adama, Dire Dawa, Hawassa, Bahir Dar, Mekelle, Jimma, and Dessie) or add stock items directly.
+              Import the weekly stock CSV across all hubs (DKT Central Warehouse, Addis Ababa, Adama, Dire Dawa, Hawassa, Bahir Dar, Mekelle, Jimma, and Dessie) or add stock items directly.
             </p>
             {canEditStock && (
               <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
@@ -484,7 +570,7 @@ export function InventoryPipelineView({
                       <option value="HAS_EXPIRY">Has Expiry Alerts</option>
                       {STANDARD_HUB_BRANCHES.map((branch) => (
                         <option key={branch} value={`BRANCH:${branch}`}>
-                          0 SOH at {branch === 'Jacros Central WH' ? 'CWH (Jacros)' : branch}
+                          0 SOH at {branch === 'DKT Central Warehouse' ? 'CWH (DKT Central WH)' : branch}
                         </option>
                       ))}
                     </select>
@@ -842,7 +928,7 @@ export function InventoryPipelineView({
                         }`}
                       >
                         <p className="font-semibold text-slate-900 truncate">
-                          {reg.branch === 'Jacros Central WH' ? 'CWH (Jacros Central WH)' : reg.branch}
+                          {reg.branch === 'DKT Central Warehouse' ? 'CWH (DKT Central Warehouse)' : reg.branch}
                         </p>
                         <p className="font-mono tabular-nums text-[11px] text-slate-600 mt-0.5">
                           {reg.sohUnits.toLocaleString()} · {reg.mos.toFixed(2)}m
@@ -882,7 +968,7 @@ export function InventoryPipelineView({
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
             <div>
               <h2 className="font-display text-base font-bold text-slate-900">
-                Pipeline Shipment Status — Production, Transit, Djibouti Port &amp; Jacros Central WH
+                Pipeline Shipment Status — Production, Transit, Djibouti Port &amp; DKT Central Warehouse
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 Showing {filteredAndSortedOrders.length} of {orders.length} consignments · Sort multi-column or inspect shipment stages
@@ -965,7 +1051,7 @@ export function InventoryPipelineView({
                     {(
                       [
                         ['ALL', `All (${orders.length})`],
-                        ['PORT_JACROS', 'At Port / Jacros'],
+                        ['PORT_JACROS', 'At Port / DKT Central WH'],
                         ['HIGH_RISK', 'High Risk & Watch'],
                         ['PRE_SHIPMENT', 'Plan / PO / Transit'],
                         ['RECEIVED', 'Received'],
@@ -1099,7 +1185,7 @@ export function InventoryPipelineView({
               No Pipeline Shipments Entered Yet
             </p>
             <p className="text-xs text-slate-500 max-w-lg mx-auto">
-              Import the weekly Procurement shipment CSV or add active consignments (PO, transit, Djibouti port, Jacros Central WH) to track live pipeline relief.
+              Import the weekly Procurement shipment CSV or add active consignments (PO, transit, Djibouti port, DKT Central Warehouse) to track live pipeline relief.
             </p>
             {canEditPipeline && (
               <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
@@ -1569,6 +1655,8 @@ export function InventoryPipelineView({
         </div>
         <DemandCalendarChart demandSeries={demandSeries} milestones={milestones} height={220} />
       </section>
+        </>
+      )}
     </div>
   );
 }

@@ -177,7 +177,7 @@ function addExecutiveHeader(
     fontSize: 9,
     color: COLORS.muted,
   });
-  slide.addText('Confidential · K1–K20 · Jacros Central WH', {
+  slide.addText('Confidential · K1–K20 · DKT Central Warehouse', {
     x: 9.0,
     y: 7.1,
     w: 3.88,
@@ -790,13 +790,13 @@ export function buildSmtPresentationPpt(payload: SmtPptExportPayload): PptxGenJS
       color: COLORS.red,
     },
     {
-      title: 'Port & Jacros Central WH Relief',
+      title: 'Port & DKT Central Warehouse Relief',
       body: 'CHOICE (+4.02m), Mela-One (+6.00m), and LEMLEM ORS (+10.35m) lift coverage into the 5–12m policy band upon release.',
       color: COLORS.slateBlue,
     },
     {
       title: 'Expiry Governance (K12: 0%)',
-      body: '21 active alerts monitored (MVA flagged; SAFE-T-KIT Batch #SK-2409 FEFO split scheduled at Jacros Central WH).',
+      body: '21 active alerts monitored (MVA flagged; SAFE-T-KIT Batch #SK-2409 FEFO split scheduled at DKT Central Warehouse).',
       color: COLORS.ink,
     },
   ];

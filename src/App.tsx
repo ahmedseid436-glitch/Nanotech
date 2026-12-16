@@ -9,7 +9,6 @@ import {
   Eye,
   LayoutDashboard,
   Link2,
-  Lock,
   LogOut,
   Menu,
   PackageSearch,
@@ -25,6 +24,7 @@ import type {
   DemandMonthPoint,
   KpiRecord,
   MonthlySpendPoint,
+  NationalMonitoringRow,
   NavSection,
   PipelineMilestone,
   ProcurementOrder,
@@ -53,7 +53,7 @@ import {
   parseKpiCsv,
 } from './utils/analytics';
 import { ExecutiveOverview } from './components/ExecutiveOverview';
-import { InventoryPipelineView } from './components/InventoryPipelineView';
+import { NationalMonitoringToolView } from './components/NationalMonitoringToolView';
 import { PortRefillDrawer } from './components/PortRefillDrawer';
 import { KpiLedgerView } from './components/KpiLedgerView';
 import { KpiFormulaEngine } from './components/KpiFormulaEngine';
@@ -83,12 +83,11 @@ import { LoginPage } from './components/LoginPage';
 import { AppShortcutModal } from './components/AppShortcutModal';
 import { AdminAccessModal } from './components/AdminAccessModal';
 import {
-  InventoryImportExportModal,
-  type ImportExportTab,
-} from './components/InventoryImportExportModal';
-import { StockItemEditorModal } from './components/StockItemEditorModal';
-import { ShipmentOrderEditorModal } from './components/ShipmentOrderEditorModal';
-import { upsertProcurementOrder, upsertStockSku } from './utils/inventoryDataIo';
+  INITIAL_NATIONAL_MONITORING_ROWS,
+  computeAItemStockoutSummary,
+  deriveSkusAndOrdersFromMonitoring,
+  recomputeMonitoringRow,
+} from './utils/nationalMonitoring';
 import {
   getRoleDefinition,
   isSectionAllowedForRole,
@@ -103,7 +102,7 @@ interface NavItemMeta {
 
 const NAV_ITEMS: NavItemMeta[] = [
   { id: 'overview', label: 'Executive Overview', icon: LayoutDashboard },
-  { id: 'inventory', label: 'Weekly Stock & Pipeline', icon: PackageSearch },
+  { id: 'inventory', label: 'National Stock & Pipeline', icon: PackageSearch },
   { id: 'kpis', label: 'KPI Ledger (K1–K20)', icon: BarChart3 },
   { id: 'calculator', label: 'KPI Formula Engine', icon: Calculator },
   { id: 'smt', label: 'SMT Review & Actions', icon: ClipboardCheck },
@@ -114,6 +113,7 @@ const STORAGE_KEYS = {
   kpiStatusOverrides: 'dkt_ethiopia_kpi_status_overrides_v1',
   skus: 'dkt_ethiopia_stock_skus_v2',
   orders: 'dkt_ethiopia_procurement_orders_v2',
+  monitoringRows: 'dkt_ethiopia_national_monitoring_v1',
   inventoryMeta: 'dkt_ethiopia_inventory_meta_v2',
   thresholdConfig: 'dkt_ethiopia_threshold_config_v2',
   tasks: 'dkt_ethiopia_routine_tasks_v2',
@@ -177,13 +177,23 @@ export default function App() {
   const [breakdownKpiCode, setBreakdownKpiCode] = useState<string | null>(null);
   const [orientationOpen, setOrientationOpen] = useState(false);
 
-  // Inventory & Procurement Pipeline State
-  const [skus, setSkus] = useState<StockSku[]>(() =>
-    loadSavedJson<StockSku[]>(STORAGE_KEYS.skus, [])
+  // National Stock Status & Pipeline Monitoring State (synced with SKUs & Orders)
+  const [monitoringRows, setMonitoringRows] = useState<NationalMonitoringRow[]>(() =>
+    loadSavedJson<NationalMonitoringRow[]>(
+      STORAGE_KEYS.monitoringRows,
+      INITIAL_NATIONAL_MONITORING_ROWS
+    )
   );
-  const [orders, setOrders] = useState<ProcurementOrder[]>(() =>
-    loadSavedJson<ProcurementOrder[]>(STORAGE_KEYS.orders, [])
-  );
+  const [skus, setSkus] = useState<StockSku[]>(() => {
+    const saved = loadSavedJson<StockSku[]>(STORAGE_KEYS.skus, []);
+    if (saved.length > 0) return saved;
+    return deriveSkusAndOrdersFromMonitoring(INITIAL_NATIONAL_MONITORING_ROWS).skus;
+  });
+  const [orders, setOrders] = useState<ProcurementOrder[]>(() => {
+    const saved = loadSavedJson<ProcurementOrder[]>(STORAGE_KEYS.orders, []);
+    if (saved.length > 0) return saved;
+    return deriveSkusAndOrdersFromMonitoring(INITIAL_NATIONAL_MONITORING_ROWS).orders;
+  });
   const [inventoryMeta, setInventoryMeta] = useState<{
     hasLiveEdits: boolean;
     importStatusLabel: string | null;
@@ -194,16 +204,6 @@ export default function App() {
     })
   );
   const [selectedSkuId, setSelectedSkuId] = useState<string | null>(null);
-  const [inventoryIoModal, setInventoryIoModal] = useState<{
-    open: boolean;
-    tab: ImportExportTab;
-  }>({ open: false, tab: 'stock' });
-  const [stockEditorTargetId, setStockEditorTargetId] = useState<string | null | undefined>(
-    undefined
-  );
-  const [orderEditorTargetCode, setOrderEditorTargetCode] = useState<string | null | undefined>(
-    undefined
-  );
 
   // Formula Engine, Threshold Alerts & SMT State
   const [selectedFormulaCode, setSelectedFormulaCode] = useState<string>('K1');
@@ -233,6 +233,7 @@ export default function App() {
   const [sseConnected, setSseConnected] = useState<boolean>(false);
   const [recentActivity, setRecentActivity] = useState<WorkspaceActivityEntry[]>([]);
   const serverVersionRef = useRef<number>(0);
+  const serverBootIdRef = useRef<string | null>(null);
   const isLocalFirestoreDirtyRef = useRef<boolean>(false);
 
   useEffect(() => {
@@ -290,24 +291,50 @@ export default function App() {
     try {
       window.localStorage.setItem(STORAGE_KEYS.skus, JSON.stringify(skus));
       window.localStorage.setItem(STORAGE_KEYS.orders, JSON.stringify(orders));
+      window.localStorage.setItem(STORAGE_KEYS.monitoringRows, JSON.stringify(monitoringRows));
       window.localStorage.setItem(STORAGE_KEYS.inventoryMeta, JSON.stringify(inventoryMeta));
       window.localStorage.setItem(STORAGE_KEYS.monthlySpend, JSON.stringify(monthlySpend));
     } catch {
       // Ignore storage quota errors
     }
-  }, [skus, orders, inventoryMeta, monthlySpend]);
+  }, [skus, orders, monitoringRows, inventoryMeta, monthlySpend]);
 
   useEffect(() => {
     roleSessionRef.current = roleSession;
   }, [roleSession]);
 
+  const clearAuthSession = useCallback(() => {
+    setAuthToken(null);
+    setRoleSession(null);
+    setAdminPreviewRole(null);
+    setAdminAccessOpen(false);
+    setPresentationOpen(false);
+    setAlertPanelOpen(false);
+    setAlertModalOpen(false);
+    setSelectedSkuId(null);
+    setMobileMenuOpen(false);
+    serverVersionRef.current = 0;
+    serverBootIdRef.current = null;
+  }, []);
+
   const applySharedSnapshot = useCallback(
     (snapshot: SharedWorkspaceSnapshot, opts?: { fromRemote?: boolean }) => {
       if (!snapshot || typeof snapshot !== 'object') return;
-      if (opts?.fromRemote && snapshot.version <= serverVersionRef.current) {
+      const incomingBootId = snapshot.serverBootId ?? null;
+      const bootChanged =
+        Boolean(incomingBootId) && incomingBootId !== serverBootIdRef.current;
+      const hadPreviousState = serverVersionRef.current > 0;
+
+      if (opts?.fromRemote && !bootChanged && snapshot.version <= serverVersionRef.current) {
         return;
       }
-      serverVersionRef.current = Math.max(serverVersionRef.current, snapshot.version || 1);
+
+      if (incomingBootId) {
+        serverBootIdRef.current = incomingBootId;
+      }
+      serverVersionRef.current = bootChanged
+        ? snapshot.version || 1
+        : Math.max(serverVersionRef.current, snapshot.version || 1);
       setSyncVersion(serverVersionRef.current);
 
       setDatasetPeriod(snapshot.datasetPeriod ?? 'ytd2026_live');
@@ -325,8 +352,23 @@ export default function App() {
         (snapshot.kpiStatusOverrides ?? {}) as Record<string, KpiStatusOverride>
       );
       setScenarioOverrides(snapshot.scenarioOverrides ?? {});
-      setSkus(Array.isArray(snapshot.skus) ? snapshot.skus : []);
-      setOrders(Array.isArray(snapshot.orders) ? snapshot.orders : []);
+
+      const nextMonitoring = Array.isArray(snapshot.monitoringRows)
+        ? snapshot.monitoringRows.map((r) => recomputeMonitoringRow(r))
+        : INITIAL_NATIONAL_MONITORING_ROWS;
+      setMonitoringRows(nextMonitoring);
+
+      const fallbackDerived = deriveSkusAndOrdersFromMonitoring(nextMonitoring);
+      setSkus(
+        Array.isArray(snapshot.skus) && snapshot.skus.length > 0
+          ? snapshot.skus
+          : fallbackDerived.skus
+      );
+      setOrders(
+        Array.isArray(snapshot.orders) && snapshot.orders.length > 0
+          ? snapshot.orders
+          : fallbackDerived.orders
+      );
       setInventoryMeta(
         snapshot.inventoryMeta ?? { hasLiveEdits: false, importStatusLabel: null }
       );
@@ -347,6 +389,7 @@ export default function App() {
       }
 
       if (
+        hadPreviousState &&
         opts?.fromRemote &&
         snapshot.lastUpdatedBy &&
         snapshot.lastUpdatedBy.username !== roleSessionRef.current?.username
@@ -358,6 +401,17 @@ export default function App() {
     },
     []
   );
+
+  const broadcastSnapshotToTabs = useCallback((snapshot: SharedWorkspaceSnapshot) => {
+    if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') return;
+    try {
+      const channel = new BroadcastChannel('dkt_workspace_sync_v1');
+      channel.postMessage({ type: 'snapshot', snapshot });
+      channel.close();
+    } catch {
+      // Ignore BroadcastChannel errors in restricted contexts
+    }
+  }, []);
 
   const commitWorkspaceMutation = useCallback(
     async (action: WorkspaceMutationAction) => {
@@ -372,10 +426,15 @@ export default function App() {
           },
           body: JSON.stringify(action),
         });
+        if (res.status === 401) {
+          clearAuthSession();
+          return;
+        }
         if (res.ok) {
           const data = (await res.json()) as { snapshot?: SharedWorkspaceSnapshot };
           if (data?.snapshot) {
             applySharedSnapshot(data.snapshot, { fromRemote: false });
+            broadcastSnapshotToTabs(data.snapshot);
           }
         } else {
           const errData = (await res.json().catch(() => null)) as { error?: string } | null;
@@ -387,10 +446,10 @@ export default function App() {
         setLiveAlertToast('Updated locally — live server sync will retry automatically.');
       }
     },
-    [applySharedSnapshot]
+    [applySharedSnapshot, broadcastSnapshotToTabs, clearAuthSession]
   );
 
-  // Real-time Server-Sent Events (SSE) subscription whenever authToken is active
+  // Bidirectional Real-Time Sync: Immediate fetch + SSE stream + 3s lightweight polling fallback + BroadcastChannel tab sync
   useEffect(() => {
     if (!authToken) {
       setSseConnected(false);
@@ -399,7 +458,54 @@ export default function App() {
 
     let cancelled = false;
     let reconnectTimer: number | null = null;
+    let pollTimer: number | null = null;
     let activeController: AbortController | null = null;
+    let sseOpen = false;
+    let pollSuccess = false;
+
+    const updateSyncIndicator = () => {
+      if (!cancelled) {
+        setSseConnected(sseOpen || pollSuccess);
+      }
+    };
+
+    const fetchLatestWorkspace = async () => {
+      if (cancelled) return;
+      try {
+        const params = new URLSearchParams({
+          sinceVersion: String(serverVersionRef.current),
+          bootId: serverBootIdRef.current ?? '',
+        });
+        const res = await fetch(`/api/workspace/state?${params.toString()}`, {
+          method: 'GET',
+          cache: 'no-store',
+          headers: {
+            Authorization: `Bearer ${authToken}`,
+          },
+        });
+        if (res.status === 401) {
+          if (!cancelled) clearAuthSession();
+          return;
+        }
+        if (!res.ok) {
+          pollSuccess = false;
+          updateSyncIndicator();
+          return;
+        }
+        const data = (await res.json()) as {
+          unchanged?: boolean;
+          snapshot?: SharedWorkspaceSnapshot;
+        };
+        pollSuccess = true;
+        updateSyncIndicator();
+        if (data?.snapshot) {
+          applySharedSnapshot(data.snapshot, { fromRemote: true });
+        }
+      } catch {
+        pollSuccess = false;
+        updateSyncIndicator();
+      }
+    };
 
     const connectStream = async () => {
       if (cancelled) return;
@@ -408,6 +514,7 @@ export default function App() {
       try {
         const res = await fetch('/api/workspace/stream', {
           method: 'GET',
+          cache: 'no-store',
           headers: {
             Authorization: `Bearer ${authToken}`,
             Accept: 'text/event-stream',
@@ -415,11 +522,17 @@ export default function App() {
           signal: activeController.signal,
         });
 
+        if (res.status === 401) {
+          if (!cancelled) clearAuthSession();
+          return;
+        }
+
         if (!res.ok || !res.body) {
           throw new Error(`Stream unavailable (${res.status})`);
         }
 
-        setSseConnected(true);
+        sseOpen = true;
+        updateSyncIndicator();
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
         let buffer = '';
@@ -460,18 +573,53 @@ export default function App() {
           }
         }
       } catch {
-        setSseConnected(false);
+        sseOpen = false;
+        updateSyncIndicator();
       }
 
       if (!cancelled) {
-        setSseConnected(false);
+        sseOpen = false;
+        updateSyncIndicator();
         reconnectTimer = window.setTimeout(() => {
           void connectStream();
         }, 2500);
       }
     };
 
+    void fetchLatestWorkspace();
     void connectStream();
+
+    pollTimer = window.setInterval(() => {
+      if (typeof document === 'undefined' || !document.hidden) {
+        void fetchLatestWorkspace();
+      }
+    }, 3000);
+
+    const handleWindowFocus = () => {
+      void fetchLatestWorkspace();
+    };
+    const handleVisibilityChange = () => {
+      if (typeof document !== 'undefined' && !document.hidden) {
+        void fetchLatestWorkspace();
+      }
+    };
+
+    window.addEventListener('focus', handleWindowFocus);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    let channel: BroadcastChannel | null = null;
+    if (typeof BroadcastChannel !== 'undefined') {
+      try {
+        channel = new BroadcastChannel('dkt_workspace_sync_v1');
+        channel.onmessage = (event: MessageEvent<{ type?: string; snapshot?: SharedWorkspaceSnapshot }>) => {
+          if (event.data?.type === 'snapshot' && event.data.snapshot) {
+            applySharedSnapshot(event.data.snapshot, { fromRemote: true });
+          }
+        };
+      } catch {
+        channel = null;
+      }
+    }
 
     return () => {
       cancelled = true;
@@ -480,8 +628,14 @@ export default function App() {
       if (reconnectTimer !== null) {
         window.clearTimeout(reconnectTimer);
       }
+      if (pollTimer !== null) {
+        window.clearInterval(pollTimer);
+      }
+      window.removeEventListener('focus', handleWindowFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      channel?.close();
     };
-  }, [authToken, applySharedSnapshot]);
+  }, [authToken, applySharedSnapshot, clearAuthSession]);
 
   // Optional debounced Firestore backup sync when external helpers are active
   useEffect(() => {
@@ -506,24 +660,69 @@ export default function App() {
     [kpiStatusOverrides, scenarioOverrides]
   );
 
-  // Effective KPIs incorporating verified YTD 2026 overrides, historical points, scenario simulations, and verification approvals
+  const aItemStockoutSummary = useMemo(
+    () => computeAItemStockoutSummary(monitoringRows),
+    [monitoringRows]
+  );
+
+  // Effective KPIs incorporating verified YTD 2026 overrides, live K1 DOS auto-calc, historical points, scenario simulations, and verification approvals
   const activeKpis = useMemo(() => {
     const base = datasetPeriod === 'nov2026_pdf' ? NOV_2026_PDF_KPIS : liveCsvKpis;
     return base.map((k) => {
       const statusOverride = kpiStatusOverrides[k.code];
       const overrideActual = statusOverride?.actualRaw ?? scenarioOverrides[k.code];
+      const effectiveTarget = statusOverride?.target?.trim() || k.target;
       const approval = approvalOverrides[k.code] ?? statusOverride?.approval ?? k.approval;
       const remark = statusOverride?.remark ?? k.remark;
       const verifiedSourceRef = statusOverride?.verifiedSourceRef ?? k.verifiedSourceRef;
       const lastVerifiedAt = statusOverride?.updatedAt ?? k.lastVerifiedAt;
       const historicalPoints = statusOverride?.historicalPoints ?? k.historicalPoints ?? [];
 
+      // Automatically compute K1 A-Item Stock-out Days from National Stock & Pipeline DOS > 0d in Live mode
+      if (
+        datasetPeriod === 'ytd2026_live' &&
+        k.code === 'K1' &&
+        !overrideActual &&
+        !statusOverride &&
+        monitoringRows.length > 0
+      ) {
+        const autoActual = aItemStockoutSummary.formattedDaysActual;
+        const recomputed = computeKpiAchievementAndStatus('K1', autoActual, effectiveTarget);
+        const dosBreakdownText =
+          aItemStockoutSummary.dosPositiveRows.length > 0
+            ? aItemStockoutSummary.dosPositiveRows
+                .map((r) => `${r.itemName}: ${r.dosDays}d`)
+                .join(', ')
+            : 'No DOS > 0d items';
+        const nextTrendSeries =
+          recomputed.achievementPct !== null
+            ? [...k.trendSeries.slice(0, -1), recomputed.achievementPct]
+            : k.trendSeries;
+        const nextTrendDelta =
+          nextTrendSeries.length >= 2
+            ? Math.round(nextTrendSeries[nextTrendSeries.length - 1] - nextTrendSeries[0])
+            : 0;
+        return {
+          ...k,
+          target: effectiveTarget,
+          actualRaw: autoActual,
+          actualNumeric: recomputed.actualNumeric,
+          achievementPct: recomputed.achievementPct,
+          trendSeries: nextTrendSeries,
+          trendDeltaPct: nextTrendDelta,
+          status: recomputed.status,
+          approval,
+          verifiedSourceRef: 'Auto: National Stock & Pipeline (DOS > 0d)',
+          remark: `Auto-calculated from National Stock & Pipeline DOS > 0d (${dosBreakdownText}). 3 A-Item ≥6m Rule: ${aItemStockoutSummary.formulaExpression}.`,
+        };
+      }
+
       if (!overrideActual && !statusOverride) {
         return { ...k, approval };
       }
 
       const effectiveActual = overrideActual ?? k.actualRaw;
-      const recomputed = computeKpiAchievementAndStatus(k.code, effectiveActual, k.target);
+      const recomputed = computeKpiAchievementAndStatus(k.code, effectiveActual, effectiveTarget);
       const histScores = historicalPoints
         .map((pt) => pt.achievementPct)
         .filter((val): val is number => val !== null);
@@ -540,6 +739,7 @@ export default function App() {
 
       return {
         ...k,
+        target: effectiveTarget,
         actualRaw: effectiveActual,
         actualNumeric: recomputed.actualNumeric,
         achievementPct: recomputed.achievementPct,
@@ -553,7 +753,15 @@ export default function App() {
         remark,
       };
     });
-  }, [datasetPeriod, liveCsvKpis, approvalOverrides, scenarioOverrides, kpiStatusOverrides]);
+  }, [
+    datasetPeriod,
+    liveCsvKpis,
+    approvalOverrides,
+    scenarioOverrides,
+    kpiStatusOverrides,
+    monitoringRows.length,
+    aItemStockoutSummary,
+  ]);
 
   const activeTrajectory = useMemo(
     () => deriveTrajectoryFromKpis(activeKpis),
@@ -567,7 +775,7 @@ export default function App() {
       id: `ms-${o.orderCode}`,
       dateLabel: o.edd || 'TBD',
       title: `${o.orderCode}: ${o.skuName}`,
-      category: o.stageIndex >= 3 ? 'Port & Jacros' : 'Procurement',
+      category: o.stageIndex >= 3 ? 'Port & DKT Central WH' : 'Procurement',
       severity:
         o.riskTag === 'HIGH RISK'
           ? 'critical'
@@ -675,16 +883,7 @@ export default function App() {
   };
 
   const handleSignOut = () => {
-    setAuthToken(null);
-    setRoleSession(null);
-    setAdminPreviewRole(null);
-    setAdminAccessOpen(false);
-    setPresentationOpen(false);
-    setAlertPanelOpen(false);
-    setAlertModalOpen(false);
-    setSelectedSkuId(null);
-    setMobileMenuOpen(false);
-    serverVersionRef.current = 0;
+    clearAuthSession();
   };
 
   const handleChangeDataset = (nextPeriod: DatasetPeriod) => {
@@ -871,7 +1070,7 @@ export default function App() {
         (a) => a.category === 'stock_mos' && a.severity === 'critical'
       ).length;
       setLiveAlertToast(
-        `${orderCode} marked Received at Jacros Central WH — synced live. Critical stock-out SKUs (<${thresholdConfig.stockCriticalMos.toFixed(1)}m) now: ${critStock}.`
+        `${orderCode} marked Received at DKT Central Warehouse — synced live. Critical stock-out SKUs (<${thresholdConfig.stockCriticalMos.toFixed(1)}m) now: ${critStock}.`
       );
     } else {
       setLiveAlertToast(`${summaryLabel} — synced live to SMT & Admin dashboards.`);
@@ -884,86 +1083,44 @@ export default function App() {
     });
   };
 
-  const handleSaveStockItem = (sku: StockSku, isNew: boolean) => {
-    if (!roleDef.permissions.canEditStock) return;
-    const nextSkus = upsertStockSku(skus, sku);
-    const summaryLabel = `${isNew ? 'Added' : 'Updated'} stock ${sku.name}`;
-    setSkus(nextSkus);
-    setInventoryMeta({
-      hasLiveEdits: true,
-      importStatusLabel: summaryLabel,
-    });
-    isLocalFirestoreDirtyRef.current = true;
-    setLiveAlertToast(
-      `${isNew ? 'Added new stock item' : 'Updated stock status for'} ${sku.name} (${sku.nationalMos.toFixed(2)}m SOH) — synced live.`
-    );
-    void commitWorkspaceMutation({
-      type: 'STOCK_UPDATE',
-      skus: nextSkus,
-      summaryLabel,
-    });
-  };
-
-  const handleSaveOrderItem = (order: ProcurementOrder, isNew: boolean) => {
-    if (!roleDef.permissions.canEditPipeline) return;
-    const next = upsertProcurementOrder(orders, skus, order);
-    const summaryLabel = `${isNew ? 'Added' : 'Updated'} shipment ${order.orderCode} (${order.skuName})`;
-    setOrders(next.orders);
-    setSkus(next.skus);
-    setInventoryMeta({
-      hasLiveEdits: true,
-      importStatusLabel: summaryLabel,
-    });
-    isLocalFirestoreDirtyRef.current = true;
-    setLiveAlertToast(`${summaryLabel} — synced live to SMT & Admin dashboards.`);
-    void commitWorkspaceMutation({
-      type: 'PIPELINE_UPDATE',
-      orders: next.orders,
-      skus: next.skus,
-      summaryLabel,
-    });
-  };
-
-  const handleApplyStockImport = (nextSkus: StockSku[], summaryLabel: string) => {
-    if (!roleDef.permissions.canEditStock) return;
-    setSkus(nextSkus);
-    setInventoryMeta({ hasLiveEdits: true, importStatusLabel: summaryLabel });
-    isLocalFirestoreDirtyRef.current = true;
-    setLiveAlertToast(`Imported Weekly Stock Status: ${summaryLabel} — synced live.`);
-    void commitWorkspaceMutation({
-      type: 'STOCK_UPDATE',
-      skus: nextSkus,
-      summaryLabel,
-    });
-  };
-
-  const handleApplyPipelineImport = (
-    nextOrders: ProcurementOrder[],
-    nextSkus: StockSku[],
+  const handleSaveMonitoringRows = (
+    nextRows: NationalMonitoringRow[],
     summaryLabel: string
   ) => {
-    if (!roleDef.permissions.canEditPipeline) return;
-    setOrders(nextOrders);
-    setSkus(nextSkus);
+    if (!roleDef.permissions.canEditStock && !roleDef.permissions.canEditPipeline) return;
+    const normalized = nextRows.map((r, idx) => recomputeMonitoringRow({ ...r, sNo: idx + 1 }));
+    const derived = deriveSkusAndOrdersFromMonitoring(normalized);
+    setMonitoringRows(normalized);
+    setSkus(derived.skus);
+    setOrders(derived.orders);
     setInventoryMeta({ hasLiveEdits: true, importStatusLabel: summaryLabel });
     isLocalFirestoreDirtyRef.current = true;
-    setLiveAlertToast(`Imported Pipeline Shipments: ${summaryLabel} — synced live.`);
+    setLiveAlertToast(`${summaryLabel} — synced live across team & SMT dashboards.`);
     void commitWorkspaceMutation({
-      type: 'PIPELINE_UPDATE',
-      orders: nextOrders,
-      skus: nextSkus,
+      type: 'MONITORING_ROWS_SAVE',
+      rows: normalized,
+      skus: derived.skus,
+      orders: derived.orders,
       summaryLabel,
     });
+  };
+
+  const handleRestoreDefaultMonitoringSeed = () => {
+    handleSaveMonitoringRows(
+      INITIAL_NATIONAL_MONITORING_ROWS,
+      'Loaded DKT Nov 2026 National Stock & Pipeline CSV (13 SKUs)'
+    );
   };
 
   const handleResetStockSimulation = () => {
     if (!roleDef.permissions.canEditStock && !roleDef.permissions.canEditPipeline) return;
     setOrders([]);
     setSkus([]);
+    setMonitoringRows([]);
     setSelectedSkuId(null);
     setInventoryMeta({ hasLiveEdits: false, importStatusLabel: null });
     isLocalFirestoreDirtyRef.current = true;
-    setLiveAlertToast('Inventory & procurement pipeline cleared and synced.');
+    setLiveAlertToast('National stock & pipeline monitoring table cleared and synced.');
     void commitWorkspaceMutation({ type: 'INVENTORY_CLEAR' });
   };
 
@@ -975,15 +1132,17 @@ export default function App() {
     setScenarioOverrides({});
     setApprovalOverrides({});
     setKpiStatusOverrides({});
-    setSkus([]);
-    setOrders([]);
+    const seedDerived = deriveSkusAndOrdersFromMonitoring(INITIAL_NATIONAL_MONITORING_ROWS);
+    setMonitoringRows(INITIAL_NATIONAL_MONITORING_ROWS);
+    setSkus(seedDerived.skus);
+    setOrders(seedDerived.orders);
     setSelectedSkuId(null);
     setInventoryMeta({ hasLiveEdits: false, importStatusLabel: null });
     setTasks(CLEAN_ROUTINE_TASKS);
     setReviews([]);
     setMonthlySpend([]);
     isLocalFirestoreDirtyRef.current = true;
-    setLiveAlertToast('Workspace cleared of all sample entries — ready for verifiable YTD 2026 data.');
+    setLiveAlertToast('Workspace reset to clean YTD 2026 baseline.');
     void commitWorkspaceMutation({ type: 'WORKSPACE_RESET_CLEAN' });
   };
 
@@ -1066,11 +1225,6 @@ export default function App() {
   const activeNavMeta =
     visibleNavItems.find((n) => n.id === activeSection) ?? visibleNavItems[0] ?? NAV_ITEMS[0];
 
-  const allowedImportExportTabs: ImportExportTab[] = [
-    ...(roleDef.permissions.canEditStock ? (['stock'] as const) : []),
-    ...(roleDef.permissions.canEditPipeline ? (['pipeline'] as const) : []),
-  ];
-
   if (!roleSession) {
     return (
       <LoginPage
@@ -1090,7 +1244,7 @@ export default function App() {
           </span>
         </div>
 
-        <nav className="flex-1 px-3 py-4 space-y-1" aria-label="Dashboard sections">
+        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto" aria-label="Dashboard sections">
           {visibleNavItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeSection === item.id;
@@ -1208,7 +1362,7 @@ export default function App() {
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <nav className="p-3 space-y-1" aria-label="Mobile dashboard sections">
+            <nav className="p-3 space-y-1 overflow-y-auto" aria-label="Mobile dashboard sections">
               {visibleNavItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = activeSection === item.id;
@@ -1377,26 +1531,6 @@ export default function App() {
             </div>
           )}
 
-          {/* SMT Read-Only Lock Strip */}
-          {roleDef.permissions.isReadOnly && (
-            <div className="bg-amber-50 border border-amber-200 text-[#92400E] px-4 py-2.5 rounded-md flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="flex items-center gap-2">
-                <Lock className="w-3.5 h-3.5 text-[#B45309] shrink-0" />
-                <span>
-                  {roleDef.permissions.hideOperationsKpis ? (
-                    <>
-                      <strong>Department SMT Read-Only View (Sales / Program / HCM / Marketing)</strong> — Displays live Weekly Stock Status and Pipeline Shipment Status only; Function Managers’ Operations KPIs are hidden.
-                    </>
-                  ) : (
-                    <>
-                      <strong>SMT Executive Read-Only Review (CD &amp; Deputy CD)</strong> — Read-only visibility across all Operations KPIs, Weekly Stock Status, Pipeline Order Status, and SMT Boardroom Review.
-                    </>
-                  )}
-                </span>
-              </div>
-            </div>
-          )}
-
           {/* Live Threshold Notification Toast / Live Team Sync Banner */}
           {liveAlertToast && (
             <div
@@ -1452,6 +1586,7 @@ export default function App() {
               onSyncNov2026Ref={handleSyncNov2026Ref}
               onClearAllData={effectiveRole === 'admin' ? handleClearAllWorkspaceData : undefined}
               hasUserEdits={hasWorkspaceEdits}
+              isAdmin={effectiveRole === 'admin'}
               readOnly={!roleDef.permissions.canEditKpis}
               allowedSections={roleDef.allowedSections}
               recentActivity={recentActivity}
@@ -1461,38 +1596,22 @@ export default function App() {
           )}
 
           {activeSection === 'inventory' && isSectionAllowedForRole(effectiveRole, 'inventory') && (
-            <InventoryPipelineView
-              skus={skus}
-              orders={orders}
-              demandSeries={demandSeries}
-              milestones={activeMilestones}
-              k1StockoutActual={activeKpis.find((k) => k.code === 'K1')?.actualRaw ?? 'Pending'}
-              onSelectSku={setSelectedSkuId}
-              onResetSimulation={handleResetStockSimulation}
-              hasLiveEdits={inventoryMeta.hasLiveEdits || skus.length > 0 || orders.length > 0}
-              importStatusLabel={inventoryMeta.importStatusLabel}
-              onOpenImportExport={(tab) => {
-                const defaultTab: ImportExportTab =
-                  tab && allowedImportExportTabs.includes(tab)
-                    ? tab
-                    : allowedImportExportTabs[0] ?? 'stock';
-                setInventoryIoModal({ open: true, tab: defaultTab });
-              }}
-              onOpenStockEditor={(skuId) => {
-                if (roleDef.permissions.canEditStock) setStockEditorTargetId(skuId);
-              }}
-              onOpenOrderEditor={(orderCode) => {
-                if (roleDef.permissions.canEditPipeline) setOrderEditorTargetCode(orderCode);
-              }}
-              canEditStock={roleDef.permissions.canEditStock}
-              canEditPipeline={roleDef.permissions.canEditPipeline}
+            <NationalMonitoringToolView
+              rows={monitoringRows}
+              canEdit={roleDef.permissions.canEditStock || roleDef.permissions.canEditPipeline}
               hideOperationsKpis={roleDef.permissions.hideOperationsKpis}
               roleScopeLabel={roleDef.label}
               departmentTasks={scopedDepartmentTasks}
               canEditDepartmentTasks={roleDef.permissions.canEditDepartmentTasks}
               onToggleTask={handleToggleTask}
+              onSaveRows={handleSaveMonitoringRows}
+              onRestoreDefaultSeed={handleRestoreDefaultMonitoringSeed}
+              onClearAll={handleResetStockSimulation}
+              onSelectSku={setSelectedSkuId}
               recentActivity={recentActivity}
               sseConnected={sseConnected}
+              importStatusLabel={inventoryMeta.importStatusLabel}
+              isAdmin={effectiveRole === 'admin'}
             />
           )}
 
@@ -1512,6 +1631,7 @@ export default function App() {
               uploadedFileName={uploadedFileName}
               readOnly={!roleDef.permissions.canEditKpis}
               canOpenFormula={isSectionAllowedForRole(effectiveRole, 'calculator')}
+              isAdmin={effectiveRole === 'admin'}
             />
           )}
 
@@ -1521,6 +1641,9 @@ export default function App() {
               selectedCode={selectedFormulaCode}
               onSelectCode={setSelectedFormulaCode}
               onApplyToDashboard={handleApplyFormulaScenario}
+              aItemSummary={aItemStockoutSummary}
+              canApplyToDashboard={roleDef.permissions.canEditKpis}
+              isAdmin={effectiveRole === 'admin'}
             />
           )}
 
@@ -1536,6 +1659,7 @@ export default function App() {
               readOnly={!roleDef.permissions.canEditSmtReview}
               recentActivity={recentActivity}
               sseConnected={sseConnected}
+              isAdmin={effectiveRole === 'admin'}
             />
           )}
         </main>
@@ -1547,56 +1671,9 @@ export default function App() {
         linkedOrders={selectedSkuOrders}
         onClose={() => setSelectedSkuId(null)}
         onAdvanceOrderStage={handleAdvanceOrderStage}
-        onEditSku={(skuId) => {
-          if (!roleDef.permissions.canEditStock) return;
-          setSelectedSkuId(null);
-          setStockEditorTargetId(skuId);
-        }}
-        onEditOrder={(orderCode) => {
-          if (!roleDef.permissions.canEditPipeline) return;
-          setSelectedSkuId(null);
-          setOrderEditorTargetCode(orderCode);
-        }}
         canEditStock={roleDef.permissions.canEditStock}
         canEditPipeline={roleDef.permissions.canEditPipeline}
       />
-
-      {/* Weekly Stock & Pipeline CSV Import / Export Modal */}
-      {allowedImportExportTabs.length > 0 && (
-        <InventoryImportExportModal
-          open={inventoryIoModal.open}
-          initialTab={inventoryIoModal.tab}
-          allowedTabs={allowedImportExportTabs}
-          skus={skus}
-          orders={orders}
-          onClose={() => setInventoryIoModal((prev) => ({ ...prev, open: false }))}
-          onApplyStockImport={handleApplyStockImport}
-          onApplyPipelineImport={handleApplyPipelineImport}
-        />
-      )}
-
-      {/* Add / Update Stock Item Modal */}
-      {roleDef.permissions.canEditStock && (
-        <StockItemEditorModal
-          open={stockEditorTargetId !== undefined}
-          skus={skus}
-          initialSkuId={stockEditorTargetId ?? null}
-          onClose={() => setStockEditorTargetId(undefined)}
-          onSave={handleSaveStockItem}
-        />
-      )}
-
-      {/* Add / Update Pipeline Shipment Modal */}
-      {roleDef.permissions.canEditPipeline && (
-        <ShipmentOrderEditorModal
-          open={orderEditorTargetCode !== undefined}
-          orders={orders}
-          skus={skus}
-          initialOrderCode={orderEditorTargetCode ?? null}
-          onClose={() => setOrderEditorTargetCode(undefined)}
-          onSave={handleSaveOrderItem}
-        />
-      )}
 
       {/* Full-Screen Boardroom SMT Presentation Mode */}
       {roleDef.permissions.canPresentSmt && (
@@ -1658,6 +1735,7 @@ export default function App() {
           kpis={activeKpis}
           initialCode={statusModalKpiCode}
           overrides={kpiStatusOverrides}
+          aItemSummary={aItemStockoutSummary}
           onClose={() => setStatusModalKpiCode(null)}
           onSave={handleSaveKpiStatus}
           onResetKpi={handleResetKpiStatus}

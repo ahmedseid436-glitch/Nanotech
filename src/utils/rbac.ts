@@ -29,7 +29,7 @@ export interface RoleDefinition {
 const SHARED_OPERATIONS_SUPPLY_REG_PERMISSIONS: RolePermissions = {
   canEditStock: true,
   canEditPipeline: true,
-  canEditKpis: true,
+  canEditKpis: false,
   canEditThresholds: false,
   canEditSmtReview: false,
   canEditDepartmentTasks: true,
@@ -89,7 +89,7 @@ export const ROLE_DEFINITIONS: Record<AppRoleId, RoleDefinition> = {
     defaultLanding: 'inventory',
     allowedSections: [...SHARED_OPERATIONS_SUPPLY_REG_SECTIONS],
     scopeSummary:
-      'Unified operations role for Inventory & Fulfillment, Procurement, and Regulatory Affairs: manages weekly stock status, pipeline shipments, and function KPIs.',
+      'Unified operations role for Inventory & Fulfillment, Procurement, and Regulatory Affairs: manages weekly stock status and pipeline shipments; views function KPIs (targets & actuals editable only by Admin and Operation Head).',
     permissions: { ...SHARED_OPERATIONS_SUPPLY_REG_PERMISSIONS },
   },
   procurement: {
@@ -101,7 +101,7 @@ export const ROLE_DEFINITIONS: Record<AppRoleId, RoleDefinition> = {
     defaultLanding: 'inventory',
     allowedSections: [...SHARED_OPERATIONS_SUPPLY_REG_SECTIONS],
     scopeSummary:
-      'Unified operations role for Inventory & Fulfillment, Procurement, and Regulatory Affairs: manages weekly stock status, pipeline shipments, and function KPIs.',
+      'Unified operations role for Inventory & Fulfillment, Procurement, and Regulatory Affairs: manages weekly stock status and pipeline shipments; views function KPIs (targets & actuals editable only by Admin and Operation Head).',
     permissions: { ...SHARED_OPERATIONS_SUPPLY_REG_PERMISSIONS },
   },
   regulatory_affairs: {
@@ -113,19 +113,19 @@ export const ROLE_DEFINITIONS: Record<AppRoleId, RoleDefinition> = {
     defaultLanding: 'inventory',
     allowedSections: [...SHARED_OPERATIONS_SUPPLY_REG_SECTIONS],
     scopeSummary:
-      'Unified operations role for Inventory & Fulfillment, Procurement, and Regulatory Affairs: manages weekly stock status, pipeline shipments, and function KPIs.',
+      'Unified operations role for Inventory & Fulfillment, Procurement, and Regulatory Affairs: manages weekly stock status and pipeline shipments; views function KPIs (targets & actuals editable only by Admin and Operation Head).',
     permissions: { ...SHARED_OPERATIONS_SUPPLY_REG_PERMISSIONS },
   },
   kpi_lead: {
     id: 'kpi_lead',
-    label: 'KPI & Function Manager',
-    shortLabel: 'KPI Lead',
+    label: 'Operation Head (Assaye) · KPI & Function Manager',
+    shortLabel: 'Ops Head (Assaye)',
     team: 'Departmental Performance & SLA',
     defaultUsername: 'kpis',
     defaultLanding: 'kpis',
     allowedSections: ['kpis', 'calculator', 'overview'],
     scopeSummary:
-      'Updates K1–K20 monthly status, runs KPI Formula Engine scenarios, and validates departmental function KPIs.',
+      'Updates K1–K20 monthly status, runs KPI Formula Engine scenarios, presents SMT Boardroom Deck, and validates departmental function KPIs.',
     permissions: {
       canEditStock: false,
       canEditPipeline: false,
@@ -139,7 +139,7 @@ export const ROLE_DEFINITIONS: Record<AppRoleId, RoleDefinition> = {
         'REGULATORY AFFAIRS',
         'MIS / IT',
       ],
-      canPresentSmt: false,
+      canPresentSmt: true,
       canManageAccess: false,
       isReadOnly: false,
       hideOperationsKpis: false,
@@ -154,7 +154,7 @@ export const ROLE_DEFINITIONS: Record<AppRoleId, RoleDefinition> = {
     defaultLanding: 'overview',
     allowedSections: ['overview', 'inventory', 'kpis', 'smt'],
     scopeSummary:
-      'Read-only executive access across all KPIs (Executive Overview & KPI Ledger), Weekly Stock Status, Pipeline Order Status, and SMT Review.',
+      'Read-only executive access across all KPIs (Executive Overview & KPI Ledger), Monthly Stock Status, Pipeline Order Status, and SMT Boardroom Review (SMT Present restricted to Operation Head Assaye & Admin).',
     permissions: {
       canEditStock: false,
       canEditPipeline: false,
@@ -163,7 +163,7 @@ export const ROLE_DEFINITIONS: Record<AppRoleId, RoleDefinition> = {
       canEditSmtReview: false,
       canEditDepartmentTasks: false,
       editableTaskDepartments: [],
-      canPresentSmt: true,
+      canPresentSmt: false,
       canManageAccess: false,
       isReadOnly: true,
       hideOperationsKpis: false,
@@ -171,7 +171,7 @@ export const ROLE_DEFINITIONS: Record<AppRoleId, RoleDefinition> = {
   },
   smt_department: {
     id: 'smt_department',
-    label: 'Department SMT (Sales / Program / HCM / Marketing)',
+    label: 'Department SMT (Sales / Program / Marketing)',
     shortLabel: 'Dept SMT',
     team: 'Departmental SMT (Read-Only Stock & Pipeline)',
     defaultUsername: 'sales',
@@ -212,12 +212,11 @@ export const ROLE_REGISTER_DEPARTMENT_PRESETS: Array<{
   { label: 'Inventory & Fulfillment', defaultRole: 'inventory_fulfillment', defaultLanding: 'inventory' },
   { label: 'Procurement', defaultRole: 'procurement', defaultLanding: 'inventory' },
   { label: 'Regulatory Affairs', defaultRole: 'regulatory_affairs', defaultLanding: 'inventory' },
-  { label: 'Operations / MIS KPI Manager', defaultRole: 'kpi_lead', defaultLanding: 'kpis' },
+  { label: 'Operations / MIS KPI Manager (Assaye)', defaultRole: 'kpi_lead', defaultLanding: 'kpis' },
   { label: 'Country Director (CD)', defaultRole: 'smt_readonly', defaultLanding: 'overview' },
   { label: 'Deputy Country Director (DCD)', defaultRole: 'smt_readonly', defaultLanding: 'overview' },
   { label: 'Sales (Department SMT)', defaultRole: 'smt_department', defaultLanding: 'inventory' },
   { label: 'Program (Department SMT)', defaultRole: 'smt_department', defaultLanding: 'inventory' },
-  { label: 'HCM (Department SMT)', defaultRole: 'smt_department', defaultLanding: 'inventory' },
   { label: 'Marketing (Department SMT)', defaultRole: 'smt_department', defaultLanding: 'inventory' },
 ];
 

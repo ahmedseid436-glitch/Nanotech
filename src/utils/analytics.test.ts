@@ -8,6 +8,7 @@ import {
   calculateOrderRefillPlan,
   computeDepartmentComposites,
   computeExecutiveSummary,
+  computeKpiAchievementAndStatus,
   computeStockoutMetrics,
   deriveTrajectoryFromKpis,
   evaluateKpiFormula,
@@ -73,6 +74,30 @@ import {
   sortStockSkus,
   toggleMultiSortCriterion,
 } from './tableFilters';
+import {
+  DEFAULT_MONTHLY_RISK_FILTERS,
+  buildMonthlyRiskRows,
+  evaluateMonthlyPolicyRisk,
+  exportMonthlyRiskCsv,
+  exportMonthlyRiskTemplateCsv,
+  filterMonthlyRiskRows,
+  parseMonthlyRiskCsv,
+  sortMonthlyRiskRows,
+} from './monthlyRisk';
+import {
+  INITIAL_NATIONAL_MONITORING_ROWS,
+  computeAdAmc,
+  computeAItemStockoutSummary,
+  computeProcurementLeadTimeDays,
+  computeProjectedOutOfStockDate,
+  deriveSkusAndOrdersFromMonitoring,
+  exportNationalMonitoringCsv,
+  filterNationalMonitoringRows,
+  parseNationalMonitoringCsv,
+  recomputeMonitoringRow,
+  sortNationalMonitoringRows,
+  DEFAULT_MONITORING_FILTERS,
+} from './nationalMonitoring';
 
 test('Nov 2026 PDF baseline matches exact SMT executive summary (83.5% mean, 1/3/6 split)', () => {
   const summary = computeExecutiveSummary(NOV_2026_PDF_KPIS);
@@ -167,13 +192,22 @@ test('Order refill calculator detects under-min and overstock SKUs accurately', 
 
 test('Objective KPI Formula Engine computes K1 and K4 accurately', () => {
   const k1Spec = KPI_FORMULA_SPECS.find((s) => s.code === 'K1')!;
-  const k1Zero = evaluateKpiFormula(k1Spec, { num: 0, den: 100 });
+  assert.equal(k1Spec.slaLabel, '0 Days');
+  assert.equal(k1Spec.unitSuffix, 'Days');
+
+  const k1Zero = evaluateKpiFormula(k1Spec, { ecDos: 0, condomDos: 0, skitDos: 0 });
+  assert.equal(k1Zero.formattedActual, '0 Days');
   assert.equal(k1Zero.achievementPct, 100);
   assert.equal(k1Zero.status, 'On Track');
 
-  const k1Watch = evaluateKpiFormula(k1Spec, { num: 3.33, den: 100 });
-  assert.equal(k1Watch.achievementPct, 65);
+  const k1Watch = evaluateKpiFormula(k1Spec, { ecDos: 2, condomDos: 0, skitDos: 2 });
+  assert.equal(k1Watch.formattedActual, '4 Days');
+  assert.equal(k1Watch.achievementPct, 84);
   assert.equal(k1Watch.status, 'Watch');
+
+  const k1AtRisk = evaluateKpiFormula(k1Spec, { ecDos: 60, condomDos: 0, skitDos: 60 });
+  assert.equal(k1AtRisk.formattedActual, '120 Days');
+  assert.equal(k1AtRisk.status, 'At Risk');
 
   const k4Spec = KPI_FORMULA_SPECS.find((s) => s.code === 'K4')!;
   const k4Current = evaluateKpiFormula(k4Spec, { num: 832, den: 8 });
@@ -276,11 +310,11 @@ test('Stockout rate calculations accurately report 9-hub portfolio (incl. Dessie
   assert.ok(melaStats.stockedOutBranchNames.includes('Dessie'));
 });
 
-test('Jacros Central WH hub rename, KPI status update sync, and 8-slide PPTX export all work cleanly', async () => {
-  // 1. Verify Jacros Central WH is the central hub and receives ORD-01 stock
+test('DKT Central Warehouse hub rename, KPI status update sync, and 8-slide PPTX export all work cleanly', async () => {
+  // 1. Verify DKT Central Warehouse is the central hub and receives ORD-01 stock
   const choiceBefore = INITIAL_STOCK_SKUS.find((s) => s.id === 'choice-oc-pills')!;
-  const jacrosBefore = choiceBefore.regions.find((r) => r.branch === 'Jacros Central WH');
-  assert.ok(jacrosBefore, 'Expected Jacros Central WH branch in SKU regions');
+  const centralBefore = choiceBefore.regions.find((r) => r.branch === 'DKT Central Warehouse');
+  assert.ok(centralBefore, 'Expected DKT Central Warehouse branch in SKU regions');
 
   const { skus: updatedSkus } = applyShipmentStageTransition(
     INITIAL_PROCUREMENT_ORDERS,
@@ -288,10 +322,10 @@ test('Jacros Central WH hub rename, KPI status update sync, and 8-slide PPTX exp
     'ORD-01',
     5
   );
-  const jacrosAfter = updatedSkus
+  const centralAfter = updatedSkus
     .find((s) => s.id === 'choice-oc-pills')!
-    .regions.find((r) => r.branch === 'Jacros Central WH')!;
-  assert.equal(jacrosAfter.sohUnits, jacrosBefore.sohUnits + 1500000);
+    .regions.find((r) => r.branch === 'DKT Central Warehouse')!;
+  assert.equal(centralAfter.sohUnits, centralBefore.sohUnits + 1500000);
 
   // 2. Verify updating K16 status propagates immediately to SMT scorecard summary
   const updatedKpis = NOV_2026_PDF_KPIS.map((k) =>
@@ -370,7 +404,7 @@ test('Attached Weekly_stock_status_14_12_2026 CSV imports all 14 products, maps 
   assert.equal(hiwot.regions.find((r) => r.branch === 'Adama')?.sohUnits, 321120);
   assert.equal(hiwot.regions.find((r) => r.branch === 'Addis Ababa')?.sohUnits, 0);
   assert.equal(hiwot.regions.find((r) => r.branch === 'Dessie')?.sohUnits, 83376);
-  assert.equal(hiwot.regions.find((r) => r.branch === 'Jacros Central WH')?.sohUnits, 0);
+  assert.equal(hiwot.regions.find((r) => r.branch === 'DKT Central Warehouse')?.sohUnits, 0);
   assert.equal(getSkuStockoutStats(hiwot).stockoutRatePct, 25);
 
   const implanon = res.nextSkus.find((s) => s.name === 'Implanon')!;
@@ -378,7 +412,7 @@ test('Attached Weekly_stock_status_14_12_2026 CSV imports all 14 products, maps 
   assert.equal(implanon.unitLabel, 'EA');
   assert.equal(implanon.nationalSohUnits, 424);
   assert.equal(implanon.regions.find((r) => r.branch === 'Adama')?.sohUnits, 5);
-  assert.equal(implanon.regions.find((r) => r.branch === 'Jacros Central WH')?.sohUnits, 419);
+  assert.equal(implanon.regions.find((r) => r.branch === 'DKT Central Warehouse')?.sohUnits, 419);
   assert.equal(getSkuStockoutStats(implanon).stockedOutBranches, 6);
 
   const mva = res.nextSkus.find((s) => s.name === 'MVA with Cannula')!;
@@ -474,14 +508,14 @@ test('RBAC role policies unify Supply/Procurement/Regulatory ops, grant CD/DCD f
   assert.equal(admin.permissions.isReadOnly, false);
   assert.equal(admin.permissions.hideOperationsKpis, false);
 
-  // Inventory & Fulfillment, Procurement, and Regulatory Affairs share the same operational role capabilities
+  // Inventory & Fulfillment, Procurement, and Regulatory Affairs share operational stock/pipeline role capabilities (KPIs & 2027 SLA targets are view-only; editable only by Admin & Operation Head)
   for (const opsRoleId of ['inventory_fulfillment', 'procurement', 'regulatory_affairs'] as const) {
     const def = ROLE_DEFINITIONS[opsRoleId];
     assert.equal(def.defaultLanding, 'inventory');
     assert.deepEqual(def.allowedSections, ['inventory', 'kpis', 'calculator']);
     assert.equal(def.permissions.canEditStock, true);
     assert.equal(def.permissions.canEditPipeline, true);
-    assert.equal(def.permissions.canEditKpis, true);
+    assert.equal(def.permissions.canEditKpis, false);
     assert.equal(def.permissions.canPresentSmt, false);
     assert.equal(def.permissions.hideOperationsKpis, false);
     assert.deepEqual(def.permissions.editableTaskDepartments, [
@@ -491,19 +525,27 @@ test('RBAC role policies unify Supply/Procurement/Regulatory ops, grant CD/DCD f
     ]);
   }
 
-  // SMT Executive (CD & Deputy CD): Read-only across all KPIs, stock status, pipeline order status, and SMT Review
+  // Only Admin and Operation Head (kpi_lead) may edit KPIs & 2027 SLA targets
+  assert.equal(ROLE_DEFINITIONS.admin.permissions.canEditKpis, true);
+  assert.equal(ROLE_DEFINITIONS.kpi_lead.permissions.canEditKpis, true);
+
+  // SMT Executive (CD & Deputy CD): Read-only across all KPIs, stock status, pipeline order status, and SMT Review (cannot Present SMT)
   const smtExec = ROLE_DEFINITIONS.smt_readonly;
   assert.equal(smtExec.defaultLanding, 'overview');
   assert.deepEqual(smtExec.allowedSections, ['overview', 'inventory', 'kpis', 'smt']);
   assert.equal(smtExec.permissions.isReadOnly, true);
-  assert.equal(smtExec.permissions.canPresentSmt, true);
+  assert.equal(smtExec.permissions.canPresentSmt, false);
   assert.equal(smtExec.permissions.hideOperationsKpis, false);
   assert.equal(smtExec.permissions.canEditSmtReview, false);
   assert.equal(smtExec.permissions.canEditStock, false);
   assert.equal(smtExec.permissions.canEditPipeline, false);
   assert.equal(smtExec.permissions.canEditKpis, false);
 
-  // Department SMT (Sales, Program, HCM, Marketing): Read-only strictly to Weekly Stock & Pipeline, hiding Ops KPIs
+  // Operation Head (Assaye) & Admin: Allowed to present SMT deck
+  assert.equal(ROLE_DEFINITIONS.admin.permissions.canPresentSmt, true);
+  assert.equal(ROLE_DEFINITIONS.kpi_lead.permissions.canPresentSmt, true);
+
+  // Department SMT (Sales, Program, Marketing - HCM removed): Read-only strictly to Weekly Stock & Pipeline, hiding Ops KPIs
   const smtDept = ROLE_DEFINITIONS.smt_department;
   assert.equal(smtDept.defaultLanding, 'inventory');
   assert.deepEqual(smtDept.allowedSections, ['inventory']);
@@ -531,11 +573,10 @@ test('RBAC role policies unify Supply/Procurement/Regulatory ops, grant CD/DCD f
   assert.equal(getRecommendedRoleForSection('smt'), 'smt_readonly');
   assert.equal(getRecommendedRoleForSection('overview'), 'admin');
 
-  // Verify department registration presets map Sales, Program, HCM, Marketing to smt_department
+  // Verify department registration presets map Sales, Program, Marketing to smt_department (HCM removed)
   for (const deptLabel of [
     'Sales (Department SMT)',
     'Program (Department SMT)',
-    'HCM (Department SMT)',
     'Marketing (Department SMT)',
   ]) {
     const preset = ROLE_REGISTER_DEPARTMENT_PRESETS.find((p) => p.label === deptLabel);
@@ -543,6 +584,10 @@ test('RBAC role policies unify Supply/Procurement/Regulatory ops, grant CD/DCD f
     assert.equal(preset.defaultRole, 'smt_department');
     assert.equal(preset.defaultLanding, 'inventory');
   }
+  assert.equal(
+    ROLE_REGISTER_DEPARTMENT_PRESETS.some((p) => p.label.toLowerCase().includes('hcm')),
+    false
+  );
 });
 
 test('Dessie hub CSV export/import updates Dessie branch SOH cleanly', () => {
@@ -780,6 +825,411 @@ test('Multi-column sorting and advanced search filters work accurately for KPI l
   ]);
   assert.ok(sortedOrders[0].stageIndex >= sortedOrders[sortedOrders.length - 1].stageIndex);
 });
+
+test('Monthly Stock Status Min-Max & Risk Policy evaluates HIGH/MEDIUM/LOW risk and supports CSV round-trip', () => {
+  // HIGH RISK: Current Stock < Min Quantity (6m default)
+  const highRisk = evaluateMonthlyPolicyRisk({
+    nationalSohUnits: 4000,
+    amcUnits: 1000,
+  });
+  assert.equal(highRisk.minQtyUnits, 6000);
+  assert.equal(highRisk.maxQtyUnits, 12000);
+  assert.equal(highRisk.currentMos, 4);
+  assert.equal(highRisk.riskClassification, 'HIGH RISK');
+  assert.equal(highRisk.gapToMinUnits, 2000);
+  assert.match(highRisk.policyAction, /Immediate Resupply/i);
+
+  // MEDIUM RISK: Current Stock > Max Quantity (>12m)
+  const mediumRisk = evaluateMonthlyPolicyRisk({
+    nationalSohUnits: 15000,
+    amcUnits: 1000,
+  });
+  assert.equal(mediumRisk.riskClassification, 'MEDIUM RISK');
+  assert.equal(mediumRisk.excessOverMaxUnits, 3000);
+  assert.match(mediumRisk.policyAction, /Stop ordering/i);
+
+  // LOW RISK: Min Quantity <= Current Stock <= Max Quantity (adjusted Min MOS = 4 from item movement history)
+  const lowRisk = evaluateMonthlyPolicyRisk({
+    nationalSohUnits: 5000,
+    amcUnits: 1000,
+    minMosMonths: 4,
+  });
+  assert.equal(lowRisk.minQtyUnits, 4000);
+  assert.equal(lowRisk.riskClassification, 'LOW RISK');
+  assert.match(lowRisk.policyAction, /No action required/i);
+
+  // Build rows with item-specific override + test filtering, sorting, and CSV export/import
+  const firstSku = INITIAL_STOCK_SKUS[0];
+  const rows = buildMonthlyRiskRows(INITIAL_STOCK_SKUS, {
+    [firstSku.id]: {
+      minMosMonths: 4,
+      movementHistoryNote: 'Fast turnover item — 4m safety stock',
+      mitigationAction: 'Expedite port clearance and redistribute from CWH',
+      mitigationOwner: 'Procurement & Logistics',
+      mitigationStatus: 'In Progress',
+    },
+  });
+  assert.equal(rows.length, INITIAL_STOCK_SKUS.length);
+  const edited = rows.find((r) => r.skuId === firstSku.id)!;
+  assert.equal(edited.minMosMonths, 4);
+  assert.equal(edited.mitigationStatus, 'In Progress');
+
+  const highRiskOnly = filterMonthlyRiskRows(rows, {
+    ...DEFAULT_MONTHLY_RISK_FILTERS,
+    riskClassification: 'HIGH RISK',
+  });
+  assert.ok(highRiskOnly.every((r) => r.riskClassification === 'HIGH RISK'));
+
+  const sortedRows = sortMonthlyRiskRows(rows, [
+    { key: 'riskClassification', direction: 'asc' },
+    { key: 'currentMos', direction: 'asc' },
+  ]);
+  assert.ok(sortedRows.length === rows.length);
+
+  const exportedCsv = exportMonthlyRiskCsv(rows);
+  assert.ok(exportedCsv.includes('DKT Ethiopia – Monthly Stock Status Analysis with Risk Mitigation Plan'));
+  const imported = parseMonthlyRiskCsv(exportedCsv, INITIAL_STOCK_SKUS, {});
+  assert.equal(imported.errors.length, 0);
+  assert.equal(imported.updatedCount, INITIAL_STOCK_SKUS.length);
+  assert.equal(imported.nextOverrides[firstSku.id].minMosMonths, 4);
+  assert.equal(imported.nextOverrides[firstSku.id].mitigationStatus, 'In Progress');
+});
+
+test('Repeated SKU or order rows in CSV imports deduplicate previewRows keys and preserve unique SKU IDs', () => {
+  // 1. Repeated rows in the same Weekly Stock CSV (both updating existing and adding new)
+  const duplicateStockCsv = [
+    'S/N,Product,Unit,Adama,Addis Ababa,Bahir Dar,Dessie,Dire Dawa,Hawassa,Jimma,CWH,Total',
+    '1,Choice,Cycle,"10,000",-,-,-,-,-,-,-,"10,000"',
+    '2,I-Plan,Cycle,"5,000",-,-,-,-,-,-,-,"5,000"',
+    '3,Choice,Cycle,"12,000",-,-,-,-,-,-,-,"12,000"',
+    '4,New Custom Product,EA,"100",-,-,-,-,-,-,-,"100"',
+    '5,New Custom Product,EA,"250",-,-,-,-,-,-,-,"250"',
+  ].join('\n');
+
+  const stockRes = parseWeeklyStockCsv(duplicateStockCsv, INITIAL_STOCK_SKUS);
+  assert.equal(stockRes.errors.length, 0);
+  assert.equal(stockRes.updatedCount, 2);
+  assert.equal(stockRes.addedCount, 1);
+  assert.equal(stockRes.previewRows.length, 3);
+
+  const previewKeys = stockRes.previewRows.map((r) => `${r.action}-${r.key}`);
+  assert.equal(new Set(previewKeys).size, previewKeys.length);
+
+  const skuIds = stockRes.nextSkus.map((s) => s.id);
+  assert.equal(new Set(skuIds).size, skuIds.length);
+  assert.equal(
+    stockRes.nextSkus
+      .find((s) => s.id === 'choice-oc-pills')
+      ?.regions.find((r) => r.branch === 'Adama')?.sohUnits,
+    12000
+  );
+  assert.equal(
+    stockRes.nextSkus.find((s) => s.id === 'new-custom-product')?.nationalSohUnits,
+    250
+  );
+
+  // 2. Misaligned existing SKU names/shortNames do not cause duplicate preview keys or ID collisions on full DKT CSV import
+  const misalignedSkus = INITIAL_STOCK_SKUS.map((s) => {
+    if (s.id === 'lemlem-ors') {
+      return { ...s, name: 'Hiwot Trust condom', shortName: 'CHOICE Pills' };
+    }
+    if (s.id === 'i-plan') {
+      return { ...s, shortName: 'SAFE-T-KIT' };
+    }
+    return s;
+  });
+
+  const csvPath = path.resolve(
+    process.cwd(),
+    'public/assets/aistudio/Weekly_stock_status_14_12_2026_cb6b15ad.csv'
+  );
+  const realCsv = fs.readFileSync(csvPath, 'utf-8');
+  const misalignedRes = parseWeeklyStockCsv(realCsv, misalignedSkus);
+  assert.equal(misalignedRes.errors.length, 0);
+  const misalignedPreviewKeys = misalignedRes.previewRows.map((r) => `${r.action}-${r.key}`);
+  assert.equal(new Set(misalignedPreviewKeys).size, misalignedPreviewKeys.length);
+  const misalignedSkuIds = misalignedRes.nextSkus.map((s) => s.id);
+  assert.equal(new Set(misalignedSkuIds).size, misalignedSkuIds.length);
+
+  // 3. Repeated order rows in Pipeline CSV deduplicate previewRows keys and counts
+  const duplicatePipelineCsv = [
+    'S/N,Order Code,Product,Unit,Quantity,Stage,Current Status,EDD',
+    '1,ORD-01,Choice,Cycle,"1,500,000",To Jacros,Arriving to Jacros,22-Nov-26',
+    '2,ORD-01,Choice,Cycle,"1,650,000",Received,Received at Jacros,24-Nov-26',
+    '3,ORD-99,New Item,EA,"50,000",PO Issued,PO Issued,10-Mar-27',
+    '4,ORD-99,New Item,EA,"60,000",In Transit,Shipped,12-Mar-27',
+  ].join('\n');
+
+  const pipeRes = parsePipelineShipmentsCsv(
+    duplicatePipelineCsv,
+    INITIAL_PROCUREMENT_ORDERS,
+    INITIAL_STOCK_SKUS
+  );
+  assert.equal(pipeRes.errors.length, 0);
+  assert.equal(pipeRes.updatedCount, 1);
+  assert.equal(pipeRes.addedCount, 1);
+  assert.equal(pipeRes.previewRows.length, 2);
+  const pipePreviewKeys = pipeRes.previewRows.map((r) => `${r.action}-${r.key}`);
+  assert.equal(new Set(pipePreviewKeys).size, pipePreviewKeys.length);
+  assert.equal(pipeRes.nextOrders.find((o) => o.orderCode === 'ORD-99')?.quantityUnits, 60000);
+});
+
+test('Monthly Stock & Risk CSV export/import aligns with standard inventory schema, supports new SKUs, and accepts Weekly Stock CSVs', () => {
+  // 1. Exported Monthly Risk CSV uses standard inventory headers and can be imported into Weekly Stock too
+  const rows = buildMonthlyRiskRows(INITIAL_STOCK_SKUS, {
+    'choice-oc-pills': {
+      minMosMonths: 5,
+      movementHistoryNote: 'Adjusted 5m safety stock',
+      mitigationAction: 'Expedite Jacros delivery',
+      mitigationOwner: 'Procurement Team',
+      mitigationStatus: 'In Progress',
+    },
+  });
+  const exported = exportMonthlyRiskCsv(rows);
+  assert.ok(
+    exported.includes(
+      'S/N,SKU ID,Product,Short Name,ABC Class,Unit,Linked Order Code,National SOH,Monthly AMC,Pipeline Units'
+    )
+  );
+
+  // Weekly Stock parser accepts the exported Monthly Risk CSV directly
+  const crossStockImport = parseWeeklyStockCsv(exported, []);
+  assert.equal(crossStockImport.errors.length, 0);
+  assert.equal(crossStockImport.addedCount, INITIAL_STOCK_SKUS.length);
+  assert.equal(
+    crossStockImport.nextSkus.find((s) => s.id === 'choice-oc-pills')?.nationalSohUnits,
+    694030
+  );
+
+  // 2. Monthly Risk parser updates existing SOH/AMC/MinMOS AND adds new SKUs with risk overrides
+  const standardAndRiskCsv = [
+    'SKU ID,Product,Short Name,ABC Class,Unit,National SOH,Monthly AMC,Pipeline Units,Min MOS (Safety),Risk Mitigation Plan,Mitigation Owner,Mitigation Status',
+    'choice-oc-pills,CHOICE Oc Pills,CHOICE Pills,A,Cycles,"2,500,000","373,134",0,5,Buffer restored above 5m safety stock,Inventory Team,Mitigated',
+    'new-injectable,New Injectable Pro,New Inj,A,Vials,"30,000","10,000","50,000",6,Expedite incoming Q2 PO,Procurement,In Progress',
+  ].join('\n');
+
+  const res = parseMonthlyRiskCsv(standardAndRiskCsv, INITIAL_STOCK_SKUS, {});
+  assert.equal(res.errors.length, 0);
+  assert.equal(res.updatedCount, 1);
+  assert.equal(res.addedCount, 1);
+  assert.equal(res.nextSkus.length, INITIAL_STOCK_SKUS.length + 1);
+  assert.equal(res.previewRows.length, 2);
+
+  const updatedChoice = res.nextSkus.find((s) => s.id === 'choice-oc-pills')!;
+  assert.equal(updatedChoice.nationalSohUnits, 2500000);
+  assert.equal(res.nextOverrides['choice-oc-pills'].minMosMonths, 5);
+  assert.equal(res.nextOverrides['choice-oc-pills'].mitigationStatus, 'Mitigated');
+
+  const addedSku = res.nextSkus.find((s) => s.id === 'new-injectable')!;
+  assert.ok(addedSku);
+  assert.equal(addedSku.nationalSohUnits, 30000);
+  assert.equal(addedSku.amcUnits, 10000);
+  assert.equal(addedSku.pipelineUnits, 50000);
+  assert.equal(res.nextOverrides['new-injectable'].minMosMonths, 6);
+  assert.equal(res.nextOverrides['new-injectable'].mitigationStatus, 'In Progress');
+
+  // 3. Monthly Risk parser also imports standard DKT Weekly Stock CSV directly
+  const weeklyCsvPath = path.resolve(
+    process.cwd(),
+    'public/assets/aistudio/Weekly_stock_status_14_12_2026_cb6b15ad.csv'
+  );
+  const weeklyCsv = fs.readFileSync(weeklyCsvPath, 'utf-8');
+  const weeklyIntoMonthly = parseMonthlyRiskCsv(weeklyCsv, [], {});
+  assert.equal(weeklyIntoMonthly.errors.length, 0);
+  assert.equal(weeklyIntoMonthly.addedCount, 14);
+  assert.equal(weeklyIntoMonthly.nextSkus.length, 14);
+  assert.equal(weeklyIntoMonthly.previewRows.length, 14);
+
+  // 4. Template export on empty state generates valid standard inventory + monthly risk template
+  const emptyTemplate = exportMonthlyRiskTemplateCsv([], {});
+  assert.ok(emptyTemplate.includes('SKU ID,Product,Short Name,ABC Class,Unit'));
+  assert.ok(emptyTemplate.includes('CHOICE Oc Pills'));
+});
+
+test('National Stock Status & Pipeline Monitoring Tool parses monthly_stock_d6c09c94.csv and verifies exact AD AMC & DOS formulas', () => {
+  const csvPath = path.resolve(
+    process.cwd(),
+    'public/assets/aistudio/monthly_stock_d6c09c94.csv'
+  );
+  const rawCsv = fs.readFileSync(csvPath, 'utf-8');
+  const parsed = parseNationalMonitoringCsv(rawCsv, []);
+
+  assert.equal(parsed.errors.length, 0);
+  assert.equal(parsed.rows.length, 13);
+  assert.equal(INITIAL_NATIONAL_MONITORING_ROWS.length, 13);
+
+  // Verify hub sums & exact AD AMC = ((SUM(O:W)) / (155 - AA)) * 22 across representative items
+  const choice = parsed.rows.find((r) => r.itemName === 'CHOICE Oc Pills')!;
+  assert.ok(choice);
+  assert.equal(choice.nationalStock, 1737846);
+  assert.equal(choice.adAmc, 471414);
+  assert.equal(choice.supplier, 'Senador');
+  assert.equal(choice.riskStatus, 'LOW RISK');
+  assert.equal(choice.totalMos, 8.51);
+
+  const melaOne = parsed.rows.find((r) => r.itemName === 'Mela -One')!;
+  assert.ok(melaOne);
+  assert.equal(melaOne.dosDays, 60);
+  assert.equal(melaOne.adAmc, 917988);
+  assert.equal(computeAdAmc(melaOne.monthlySales, 60), 917988);
+  assert.equal(melaOne.pipelineQuantity, 3900000);
+  assert.equal(melaOne.riskStatus, 'LOW RISK');
+
+  const safeKit = parsed.rows.find((r) => r.itemName === 'SAFE- T-KIT')!;
+  assert.ok(safeKit);
+  assert.equal(safeKit.dosDays, 60);
+  assert.equal(safeKit.adAmc, 72881);
+  assert.equal(safeKit.riskStatus, 'LOW RISK');
+
+  const implanon = parsed.rows.find((r) => r.itemName === 'IMPLANON NXT')!;
+  assert.ok(implanon);
+  assert.equal(implanon.nationalStock, 474);
+  assert.equal(implanon.riskStatus, 'HIGH RISK');
+
+  const sensation = parsed.rows.find((r) => r.itemName.includes('SENSATION'))!;
+  assert.ok(sensation);
+  assert.equal(sensation.itemName, 'SENSATION "Ribbed" Condoms 3pack');
+  assert.equal(sensation.adAmc, 846633);
+  assert.equal(sensation.riskStatus, 'MEDIUM RISK');
+
+  // Verify Projected Out-of-Stock Date calculation
+  assert.equal(computeProjectedOutOfStockDate(0, 1000, 1000), 'Stockout Now');
+  assert.notEqual(computeProjectedOutOfStockDate(choice.nationalStock, choice.adAmc, choice.averageSales), 'No Demand');
+
+  // Verify CSV export -> re-import round-trip
+  const exported = exportNationalMonitoringCsv(parsed.rows);
+  const roundTrip = parseNationalMonitoringCsv(exported, []);
+  assert.equal(roundTrip.errors.length, 0);
+  assert.equal(roundTrip.rows.length, 13);
+  assert.equal(roundTrip.rows[8].dosDays, 60);
+  assert.equal(roundTrip.rows[8].adAmc, 917988);
+
+  // Verify multi-sort, filters, and SKU/Order synchronization
+  const highRiskFiltered = filterNationalMonitoringRows(parsed.rows, {
+    ...DEFAULT_MONITORING_FILTERS,
+    riskStatus: 'HIGH RISK',
+  });
+  assert.equal(highRiskFiltered.length, 1);
+  assert.equal(highRiskFiltered[0].itemName, 'IMPLANON NXT');
+
+  const sortedByTotalMos = sortNationalMonitoringRows(parsed.rows, [
+    { key: 'totalMos', direction: 'asc' },
+  ]);
+  assert.equal(sortedByTotalMos[0].itemName, 'IMPLANON NXT');
+
+  const synced = deriveSkusAndOrdersFromMonitoring(parsed.rows);
+  assert.equal(synced.skus.length, 13);
+  assert.equal(synced.orders.length, 4);
+});
+
+test('Procurement lead time, dynamic 2027 SLA target scoring, monthly OTD cadence, and monthly spend variance work cleanly', () => {
+  // 1. PR Requested Date -> DKT Central WH Received Date lead time calculation & CSV round-trip
+  assert.equal(computeProcurementLeadTimeDays('2026-10-01', '2026-11-15'), 45);
+  assert.equal(computeProcurementLeadTimeDays('2026-11-15', '2026-10-01'), 0);
+  assert.equal(computeProcurementLeadTimeDays('', '2026-11-15'), null);
+
+  const sampleRow = recomputeMonitoringRow({
+    ...INITIAL_NATIONAL_MONITORING_ROWS[0],
+    prRequestedDate: '2026-09-01',
+    centralWhReceivedDate: '2026-11-10',
+  });
+  assert.equal(sampleRow.procurementLeadTimeDays, 70);
+
+  const exportedWithDates = exportNationalMonitoringCsv([sampleRow]);
+  assert.ok(exportedWithDates.includes('PR Requested Date'));
+  assert.ok(exportedWithDates.includes('DKT Central WH Received Date'));
+  const parsedWithDates = parseNationalMonitoringCsv(exportedWithDates, []);
+  assert.equal(parsedWithDates.errors.length, 0);
+  assert.equal(parsedWithDates.rows[0].prRequestedDate, '2026-09-01');
+  assert.equal(parsedWithDates.rows[0].centralWhReceivedDate, '2026-11-10');
+  assert.equal(parsedWithDates.rows[0].procurementLeadTimeDays, 70);
+
+  // 2. Dynamic edited 2027 SLA target scoring for K1-K20
+  const k2Edited = computeKpiAchievementAndStatus('K2', '80%', '≥80%');
+  assert.equal(k2Edited.achievementPct, 100);
+  assert.equal(k2Edited.status, 'On Track');
+
+  const k4Edited = computeKpiAchievementAndStatus('K4', '75 Days', '≤75 Days');
+  assert.equal(k4Edited.achievementPct, 100);
+  assert.equal(k4Edited.status, 'On Track');
+
+  // 3. K3 On-Time Delivery monthly frequency
+  const k3 = NOV_2026_PDF_KPIS.find((k) => k.code === 'K3')!;
+  assert.equal(k3.frequency, 'Monthly');
+
+  // 4. Monthly spend variance calculation
+  const spendSummary = summarizeMonthlySpend(
+    [
+      {
+        month: 'Oct 2026',
+        procurementSpendUsd: 300000,
+        operationalSpendUsd: 50000,
+        budgetCapUsd: 400000,
+        sourceRef: 'SAP B1',
+      },
+      {
+        month: 'Nov 2026',
+        procurementSpendUsd: 360000,
+        operationalSpendUsd: 60000,
+        budgetCapUsd: 400000,
+        sourceRef: 'SAP B1',
+      },
+    ],
+    INITIAL_PROCUREMENT_ORDERS
+  );
+  assert.equal(spendSummary.rows[0].varianceUsd, 50000);
+  assert.equal(spendSummary.rows[1].varianceUsd, -20000);
+  assert.equal(spendSummary.totalCombinedUsd, 770000);
+  assert.equal(spendSummary.totalBudgetCapUsd, 800000);
+  assert.equal(spendSummary.budgetUtilizationPct, 96.3);
+});
+
+test('Automatic K1 A-Item Stock-out Days calculates DOS > 0d, 3 A-Item >=6m rule, and meets target in Days', () => {
+  // 1. Live calculation on attached monthly_stock_d6c09c94.csv (Mela -One 60d + SAFE- T-KIT 60d = 120 Days)
+  const autoFromAttached = computeAItemStockoutSummary(INITIAL_NATIONAL_MONITORING_ROWS);
+  assert.equal(autoFromAttached.dosPositiveItemCount, 2);
+  assert.equal(autoFromAttached.dosPositiveTotalDays, 120);
+  assert.equal(autoFromAttached.formattedDaysActual, '120 Days');
+
+  const eval120 = computeKpiAchievementAndStatus('K1', autoFromAttached.formattedDaysActual, '0 Days');
+  assert.equal(eval120.actualNumeric, 120);
+  assert.equal(eval120.status, 'At Risk');
+
+  // 2. When DOS > 0d is cleared across National Stock & Pipeline, K1 automatically meets 0 Days target
+  const clearedRows = INITIAL_NATIONAL_MONITORING_ROWS.map((r) => ({ ...r, dosDays: 0 }));
+  const clearedAuto = computeAItemStockoutSummary(clearedRows);
+  assert.equal(clearedAuto.dosPositiveTotalDays, 0);
+  assert.equal(clearedAuto.formattedDaysActual, '0 Days');
+  const evalZero = computeKpiAchievementAndStatus('K1', clearedAuto.formattedDaysActual, '0 Days');
+  assert.equal(evalZero.achievementPct, 100);
+  assert.equal(evalZero.status, 'On Track');
+
+  // 3. 3 A-Item 6-month rule (>=6m = 1, <6m = 0 -> (1 + 1 + 0) / 3 * 100 = 66.7%)
+  const twoOfThreeRows = INITIAL_NATIONAL_MONITORING_ROWS.map((r) => {
+    if (r.itemName.toLowerCase().includes('mela')) {
+      return {
+        ...r,
+        dosDays: 0,
+        hubs: { ...r.hubs, centerSoh: r.averageSales * 7 }, // push EC above 6 months
+      };
+    }
+    return r;
+  });
+  const twoOfThreeSummary = computeAItemStockoutSummary(twoOfThreeRows);
+  assert.equal(twoOfThreeSummary.sixMonthScoreSum, 2);
+  assert.equal(twoOfThreeSummary.sixMonthReadinessPct, 66.7);
+  assert.equal(twoOfThreeSummary.formulaExpression, '(1 + 1 + 0) / 3 × 100 = 66.7%');
+
+  // 4. Custom Days target (e.g. <= 10 Days)
+  const customDaysTarget = computeKpiAchievementAndStatus('K1', '8 Days', '≤10 Days');
+  assert.equal(customDaysTarget.achievementPct, 100);
+  assert.equal(customDaysTarget.status, 'On Track');
+});
+
+
+
+
+
 
 
 

@@ -20,6 +20,7 @@ interface SmtReviewViewProps {
   readOnly?: boolean;
   recentActivity?: WorkspaceActivityEntry[];
   sseConnected?: boolean;
+  isAdmin?: boolean;
 }
 
 export function SmtReviewView({
@@ -33,6 +34,7 @@ export function SmtReviewView({
   readOnly = false,
   recentActivity = [],
   sseConnected = false,
+  isAdmin = false,
 }: SmtReviewViewProps) {
   const composite = computeDepartmentComposites(kpis, tasks);
   const dailyTasks = tasks.filter((t) => t.cadence === 'Daily');
@@ -100,10 +102,12 @@ export function SmtReviewView({
             <h1 className="font-display text-xl font-bold text-slate-900">
               YTD 2026 Performance Achievements &amp; SMT Executive Sign-Off
             </h1>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Composite Evaluation = 60% Corporate KPI Achievement (K1–K10) + 40% Verified Routine Task Completion
-              {readOnly ? ' · Read-Only SMT Review Mode' : ''}
-            </p>
+            {isAdmin && (
+              <p className="text-xs text-slate-500 mt-0.5">
+                Composite Evaluation = 60% Corporate KPI Achievement (K1–K10) + 40% Verified Routine Task Completion
+                {readOnly ? ' · Read-Only SMT Review Mode' : ''}
+              </p>
+            )}
           </div>
           <button
             type="button"

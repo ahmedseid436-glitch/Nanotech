@@ -150,7 +150,7 @@ export function PortRefillDrawer({
                   Linked Active Orders — Live Stage &amp; Receipt Tracker
                 </h3>
                 <span className="text-[11px] text-slate-500">
-                  Update stage to simulate Jacros Central WH GRN receipt live
+                  Update stage to simulate DKT Central Warehouse GRN receipt live
                 </span>
               </div>
 
@@ -219,7 +219,7 @@ export function PortRefillDrawer({
                   {order.stageIndex === 5 && (
                     <p className="text-xs text-[#15803D] font-medium inline-flex items-center gap-1.5">
                       <CheckCircle2 className="w-4 h-4" />
-                      GRN Posted: Pipeline volume shifted into Jacros Central WH &amp; National SOH live.
+                      GRN Posted: Pipeline volume shifted into DKT Central Warehouse &amp; National SOH live.
                     </p>
                   )}
                 </div>
@@ -278,7 +278,7 @@ export function PortRefillDrawer({
             </div>
           </div>
 
-          {/* Jacros Central WH + 8 Regional Branches (incl. Dessie) Stock Balance Table */}
+          {/* DKT Central Warehouse + 8 Regional Branches (incl. Dessie) Stock Balance Table */}
           <div>
             <h3 className="font-display text-sm font-bold text-slate-900 mb-2.5">
               National Warehouse &amp; 8-Region Branch Stock Balance ({sku.regions.length} Hubs)

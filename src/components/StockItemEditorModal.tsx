@@ -218,7 +218,7 @@ export function StockItemEditorModal({
         <div className="px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-4">
           <div>
             <p className="text-xs font-medium text-slate-500">
-              Weekly Stock Balance Editor · Jacros Central WH &amp; 8 Regional Branches (incl. Dessie)
+              Weekly Stock Balance Editor · DKT Central Warehouse &amp; 8 Regional Branches (incl. Dessie)
             </p>
             <h2 id="stock-editor-modal-title" className="font-display text-lg font-bold text-slate-900 mt-0.5">
               {mode === 'add' ? 'Add New Stock Item (SKU)' : `Update Stock Status: ${liveSku.name}`}

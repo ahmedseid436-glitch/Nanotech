@@ -1,0 +1,14 @@
+﻿The Min-Max & Risk Logic (Based on Policy Card)
+"To calculate the risk, we compare the Current Stock against the Min-Max thresholds derived from the policy."
+Policy Standards (National Level):
+Maximum Stock (Max): 12 Months of Stock (MOS)
+Safety Stock (Min): 6Depend on Item Mov History
+Metrics Definitions:
+AMC (Average Monthly Consumption): Required Input. 
+Min Quantity (Reorder Point): 
+Max Quantity (Capacity Limit): 
+Current MOS: National Stock 
+Risk Classification:
+🔴 HIGH RISK (Stockout): Current Stock < Min Quantity (Current MOS < Min months). Action: Immediate Resupply required.
+"🟠 MEDIUM RISK (Wastage/Excess): Current Stock > Max Quantity (Current MOS > 12 months(Max)). Action: Stop ordering, redistribute, or monitor expiry."
+🟢 LOW RISK (Optimal): Min Quantity ≤ Current Stock ≤ Max Quantity (6 months ≤ Current MOS ≤ 12 months). Action: No action required.

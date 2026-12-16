@@ -45,6 +45,7 @@ interface KpiLedgerViewProps {
   uploadedFileName: string | null;
   readOnly?: boolean;
   canOpenFormula?: boolean;
+  isAdmin?: boolean;
 }
 
 const KPI_SORT_LABELS: Record<KpiSortKey, string> = {
@@ -75,6 +76,7 @@ export function KpiLedgerView({
   uploadedFileName,
   readOnly = false,
   canOpenFormula = true,
+  isAdmin = false,
 }: KpiLedgerViewProps) {
   const [filters, setFilters] = useState<KpiFilterState>(DEFAULT_KPI_FILTERS);
   const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -188,12 +190,14 @@ export function KpiLedgerView({
             <h1 className="font-display text-xl font-bold text-slate-900">
               Operations KPI YTD 2026 Ledger (K1–K20)
             </h1>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Showing {filteredAndSorted.length} of {kpis.length} indicators (10 Corporate K1–K10 · 10 Process K11–K20)
-              {uploadedFileName
-                ? ` · Active Sheet: ${uploadedFileName}`
-                : ' · Click any KPI name for Historical Breakdown & Forecasts'}
-            </p>
+            {isAdmin && (
+              <p className="text-xs text-slate-500 mt-0.5">
+                Showing {filteredAndSorted.length} of {kpis.length} indicators (10 Corporate K1–K10 · 10 Process K11–K20)
+                {uploadedFileName
+                  ? ` · Active Sheet: ${uploadedFileName}`
+                  : ' · Click any KPI name for Historical Breakdown & Forecasts'}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -610,7 +614,19 @@ export function KpiLedgerView({
                         {kpi.department}
                       </td>
                       <td className="px-3 py-3 text-right font-mono tabular-nums text-slate-700 align-top whitespace-nowrap">
-                        {kpi.target}
+                        {!readOnly ? (
+                          <button
+                            type="button"
+                            onClick={() => onOpenUpdateStatus(kpi.code)}
+                            title={`Edit 2027 Target SLA for ${kpi.code}`}
+                            className="inline-flex items-center gap-1 font-mono text-slate-800 hover:text-[#C81E24] hover:underline cursor-pointer"
+                          >
+                            <span>{kpi.target}</span>
+                            <Pencil className="w-3 h-3 text-slate-400" />
+                          </button>
+                        ) : (
+                          kpi.target
+                        )}
                       </td>
                       <td className="px-3 py-3 text-right font-mono tabular-nums font-semibold text-slate-900 align-top whitespace-nowrap">
                         {kpi.actualRaw}

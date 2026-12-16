@@ -1,0 +1,2159 @@
+{
+  "version": 21,
+  "datasetPeriod": "ytd2026_live",
+  "liveCsvKpis": null,
+  "uploadedFileName": null,
+  "approvalOverrides": {},
+  "kpiStatusOverrides": {},
+  "scenarioOverrides": {},
+  "skus": [
+    {
+      "id": "choice-oc-pills",
+      "name": "CHOICE Oc Pills",
+      "shortName": "CHOICE Oc Pills",
+      "abcClass": "A",
+      "unitLabel": "Cycle",
+      "orderCode": "ORD-01",
+      "nationalSohUnits": 1737846,
+      "amcUnits": 380332,
+      "nationalMos": 4.57,
+      "pipelineUnits": 1500000,
+      "pipelineMos": 3.94,
+      "totalMos": 8.51,
+      "riskLevel": "Watch",
+      "expiryAlertsCount": 1,
+      "flaggedBatch": "Exp 29-Jan",
+      "actionNote": "Stock within Min–Max policy band.",
+      "regions": [
+        {
+          "branch": "Adama",
+          "sohUnits": 62046,
+          "monthlyDemand": 47542,
+          "mos": 1.31,
+          "status": "Critical"
+        },
+        {
+          "branch": "Addis Ababa",
+          "sohUnits": 19008,
+          "monthlyDemand": 47542,
+          "mos": 0.4,
+          "status": "Critical"
+        },
+        {
+          "branch": "Dire Dawa",
+          "sohUnits": 1782,
+          "monthlyDemand": 47542,
+          "mos": 0.04,
+          "status": "Critical"
+        },
+        {
+          "branch": "Hawassa",
+          "sohUnits": 30078,
+          "monthlyDemand": 47542,
+          "mos": 0.63,
+          "status": "Critical"
+        },
+        {
+          "branch": "Bahir Dar",
+          "sohUnits": 23922,
+          "monthlyDemand": 47542,
+          "mos": 0.5,
+          "status": "Critical"
+        },
+        {
+          "branch": "Dessie",
+          "sohUnits": 26946,
+          "monthlyDemand": 47542,
+          "mos": 0.57,
+          "status": "Critical"
+        },
+        {
+          "branch": "Jimma",
+          "sohUnits": 12312,
+          "monthlyDemand": 47542,
+          "mos": 0.26,
+          "status": "Critical"
+        },
+        {
+          "branch": "DKT Central Warehouse",
+          "sohUnits": 1561752,
+          "monthlyDemand": 47542,
+          "mos": 32.85,
+          "status": "Overstock"
+        }
+      ]
+    },
+    {
+      "id": "depogestin-inj",
+      "name": "DEPOGESTIN INJ.",
+      "shortName": "DEPOGESTIN INJ.",
+      "abcClass": "A",
+      "unitLabel": "Cvial",
+      "nationalSohUnits": 6152905,
+      "amcUnits": 202893,
+      "nationalMos": 30.33,
+      "pipelineUnits": 0,
+      "pipelineMos": 0,
+      "totalMos": 30.33,
+      "riskLevel": "Overstock",
+      "expiryAlertsCount": 1,
+      "flaggedBatch": "Exp 30-Apr",
+      "actionNote": "Exceeds 12m Max MOS (30.33m total). Defer new orders.",
+      "regions": [
+        {
+          "branch": "Adama",
+          "sohUnits": 374980,
+          "monthlyDemand": 25362,
+          "mos": 14.79,
+          "status": "Overstock"
+        },
+        {
+          "branch": "Addis Ababa",
+          "sohUnits": 29050,
+          "monthlyDemand": 25362,
+          "mos": 1.15,
+          "status": "Critical"
+        },
+        {
+          "branch": "Dire Dawa",
+          "sohUnits": 25575,
+          "monthlyDemand": 25362,
+          "mos": 1.01,
+          "status": "Critical"
+        },
+        {
+          "branch": "Hawassa",
+          "sohUnits": 27050,
+          "monthlyDemand": 25362,
+          "mos": 1.07,
+          "status": "Critical"
+        },
+        {
+          "branch": "Bahir Dar",
+          "sohUnits": 93500,
+          "monthlyDemand": 25362,
+          "mos": 3.69,
+          "status": "Watch"
+        },
+        {
+          "branch": "Dessie",
+          "sohUnits": 70225,
+          "monthlyDemand": 25362,
+          "mos": 2.77,
+          "status": "Watch"
+        },
+        {
+          "branch": "Jimma",
+          "sohUnits": 319925,
+          "monthlyDemand": 25362,
+          "mos": 12.61,
+          "status": "Overstock"
+        },
+        {
+          "branch": "DKT Central Warehouse",
+          "sohUnits": 5212600,
+          "monthlyDemand": 25362,
+          "mos": 205.53,
+          "status": "Overstock"
+        }
+      ]
+    },
+    {
+      "id": "hiwot-trust-3-pack-condom",
+      "name": "HIWOT TRUST 3 PACK CONDOM",
+      "shortName": "HIWOT TRUST 3 PACK C…",
+      "abcClass": "A",
+      "unitLabel": "Pcs",
+      "orderCode": "ORD-02",
+      "nationalSohUnits": 9998352,
+      "amcUnits": 1462046,
+      "nationalMos": 6.84,
+      "pipelineUnits": 11059200,
+      "pipelineMos": 7.56,
+      "totalMos": 14.4,
+      "riskLevel": "Overstock",
+      "expiryAlertsCount": 1,
+      "flaggedBatch": "Exp Jun-31",
+      "actionNote": "Exceeds 12m Max MOS (14.40m total). Defer new orders.",
+      "regions": [
+        {
+          "branch": "Adama",
+          "sohUnits": 236448,
+          "monthlyDemand": 182756,
+          "mos": 1.29,
+          "status": "Critical"
+        },
+        {
+          "branch": "Addis Ababa",
+          "sohUnits": 182016,
+          "monthlyDemand": 182756,
+          "mos": 1,
+          "status": "Critical"
+        },
+        {
+          "branch": "Dire Dawa",
+          "sohUnits": 222048,
+          "monthlyDemand": 182756,
+          "mos": 1.21,
+          "status": "Critical"
+        },
+        {
+          "branch": "Hawassa",
+          "sohUnits": 170496,
+          "monthlyDemand": 182756,
+          "mos": 0.93,
+          "status": "Critical"
+        },
+        {
+          "branch": "Bahir Dar",
+          "sohUnits": 195120,
+          "monthlyDemand": 182756,
+          "mos": 1.07,
+          "status": "Critical"
+        },
+        {
+          "branch": "Dessie",
+          "sohUnits": 187920,
+          "monthlyDemand": 182756,
+          "mos": 1.03,
+          "status": "Critical"
+        },
+        {
+          "branch": "Jimma",
+          "sohUnits": 409680,
+          "monthlyDemand": 182756,
+          "mos": 2.24,
+          "status": "Watch"
+        },
+        {
+          "branch": "DKT Central Warehouse",
+          "sohUnits": 8394624,
+          "monthlyDemand": 182756,
+          "mos": 45.93,
+          "status": "Overstock"
+        }
+      ]
+    },
+    {
+      "id": "implanon-nxt",
+      "name": "IMPLANON NXT",
+      "shortName": "IMPLANON NXT",
+      "abcClass": "C",
+      "unitLabel": "Each",
+      "nationalSohUnits": 474,
+      "amcUnits": 687,
+      "nationalMos": 0.69,
+      "pipelineUnits": 0,
+      "pipelineMos": 0,
+      "totalMos": 0.69,
+      "riskLevel": "High Risk",
+      "expiryAlertsCount": 1,
+      "flaggedBatch": "Exp 28-Mar",
+      "actionNote": "Below 6m Min MOS (0.69m total). Initiate urgent replenishment.",
+      "regions": [
+        {
+          "branch": "Adama",
+          "sohUnits": 55,
+          "monthlyDemand": 86,
+          "mos": 0.64,
+          "status": "Critical"
+        },
+        {
+          "branch": "Addis Ababa",
+          "sohUnits": 0,
+          "monthlyDemand": 86,
+          "mos": 0,
+          "status": "Stockout"
+        },
+        {
+          "branch": "Dire Dawa",
+          "sohUnits": 0,
+          "monthlyDemand": 86,
+          "mos": 0,
+          "status": "Stockout"
+        },
+        {
+          "branch": "Hawassa",
+          "sohUnits": 0,
+          "monthlyDemand": 86,
+          "mos": 0,
+          "status": "Stockout"
+        },
+        {
+          "branch": "Bahir Dar",
+          "sohUnits": 0,
+          "monthlyDemand": 86,
+          "mos": 0,
+          "status": "Stockout"
+        },
+        {
+          "branch": "Dessie",
+          "sohUnits": 0,
+          "monthlyDemand": 86,
+          "mos": 0,
+          "status": "Stockout"
+        },
+        {
+          "branch": "Jimma",
+          "sohUnits": 0,
+          "monthlyDemand": 86,
+          "mos": 0,
+          "status": "Stockout"
+        },
+        {
+          "branch": "DKT Central Warehouse",
+          "sohUnits": 419,
+          "monthlyDemand": 86,
+          "mos": 4.87,
+          "status": "Watch"
+        }
+      ]
+    },
+    {
+      "id": "i-plan",
+      "name": "I-plan",
+      "shortName": "I-plan",
+      "abcClass": "A",
+      "unitLabel": "Cycle",
+      "nationalSohUnits": 157497,
+      "amcUnits": 25283,
+      "nationalMos": 6.23,
+      "pipelineUnits": 0,
+      "pipelineMos": 0,
+      "totalMos": 6.23,
+      "riskLevel": "Low Risk",
+      "expiryAlertsCount": 1,
+      "flaggedBatch": "Exp 28-Jun",
+      "actionNote": "Stock within Min–Max policy band.",
+      "regions": [
+        {
+          "branch": "Adama",
+          "sohUnits": 5724,
+          "monthlyDemand": 3160,
+          "mos": 1.81,
+          "status": "Critical"
+        },
+        {
+          "branch": "Addis Ababa",
+          "sohUnits": 3510,
+          "monthlyDemand": 3160,
+          "mos": 1.11,
+          "status": "Critical"
+        },
+        {
+          "branch": "Dire Dawa",
+          "sohUnits": 1296,
+          "monthlyDemand": 3160,
+          "mos": 0.41,
+          "status": "Critical"
+        },
+        {
+          "branch": "Hawassa",
+          "sohUnits": 6912,
+          "monthlyDemand": 3160,
+          "mos": 2.19,
+          "status": "Watch"
+        },
+        {
+          "branch": "Bahir Dar",
+          "sohUnits": 594,
+          "monthlyDemand": 3160,
+          "mos": 0.19,
+          "status": "Critical"
+        },
+        {
+          "branch": "Dessie",
+          "sohUnits": 1134,
+          "monthlyDemand": 3160,
+          "mos": 0.36,
+          "status": "Critical"
+        },
+        {
+          "branch": "Jimma",
+          "sohUnits": 6156,
+          "monthlyDemand": 3160,
+          "mos": 1.95,
+          "status": "Critical"
+        },
+        {
+          "branch": "DKT Central Warehouse",
+          "sohUnits": 132171,
+          "monthlyDemand": 3160,
+          "mos": 41.83,
+          "status": "Overstock"
+        }
+      ]
+    },
+    {
+      "id": "iucd-generic",
+      "name": "IUCD Generic",
+      "shortName": "IUCD Generic",
+      "abcClass": "A",
+      "unitLabel": "Pcs",
+      "nationalSohUnits": 1629918,
+      "amcUnits": 2960,
+      "nationalMos": 550.65,
+      "pipelineUnits": 0,
+      "pipelineMos": 0,
+      "totalMos": 550.65,
+      "riskLevel": "Overstock",
+      "expiryAlertsCount": 1,
+      "flaggedBatch": "Exp 30-Apr",
+      "actionNote": "Exceeds 12m Max MOS (550.65m total). Defer new orders.",
+      "regions": [
+        {
+          "branch": "Adama",
+          "sohUnits": 80110,
+          "monthlyDemand": 370,
+          "mos": 216.51,
+          "status": "Overstock"
+        },
+        {
+          "branch": "Addis Ababa",
+          "sohUnits": 2430,
+          "monthlyDemand": 370,
+          "mos": 6.57,
+          "status": "Healthy"
+        },
+        {
+          "branch": "Dire Dawa",
+          "sohUnits": 2510,
+          "monthlyDemand": 370,
+          "mos": 6.78,
+          "status": "Healthy"
+        },
+        {
+          "branch": "Hawassa",
+          "sohUnits": 27350,
+          "monthlyDemand": 370,
+          "mos": 73.92,
+          "status": "Overstock"
+        },
+        {
+          "branch": "Bahir Dar",
+          "sohUnits": 6257,
+          "monthlyDemand": 370,
+          "mos": 16.91,
+          "status": "Overstock"
+        },
+        {
+          "branch": "Dessie",
+          "sohUnits": 1535,
+          "monthlyDemand": 370,
+          "mos": 4.15,
+          "status": "Watch"
+        },
+        {
+          "branch": "Jimma",
+          "sohUnits": 53300,
+          "monthlyDemand": 370,
+          "mos": 144.05,
+          "status": "Overstock"
+        },
+        {
+          "branch": "DKT Central Warehouse",
+          "sohUnits": 1456426,
+          "monthlyDemand": 370,
+          "mos": 3936.29,
+          "status": "Overstock"
+        }
+      ]
+    },
+    {
+      "id": "lemlem-ors-orange",
+      "name": "LEMLEM ORS ORANGE",
+      "shortName": "LEMLEM ORS ORANGE",
+      "abcClass": "A",
+      "unitLabel": "Sachet",
+      "nationalSohUnits": 1267200,
+      "amcUnits": 119748,
+      "nationalMos": 10.58,
+      "pipelineUnits": 0,
+      "pipelineMos": 0,
+      "totalMos": 10.58,
+      "riskLevel": "Low Risk",
+      "expiryAlertsCount": 1,
+      "flaggedBatch": "Exp 28-Aug",
+      "actionNote": "Stock within Min–Max policy band.",
+      "regions": [
+        {
+          "branch": "Adama",
+          "sohUnits": 0,
+          "monthlyDemand": 14969,
+          "mos": 0,
+          "status": "Stockout"
+        },
+        {
+          "branch": "Addis Ababa",
+          "sohUnits": 2200,
+          "monthlyDemand": 14969,
+          "mos": 0.15,
+          "status": "Critical"
+        },
+        {
+          "branch": "Dire Dawa",
+          "sohUnits": 0,
+          "monthlyDemand": 14969,
+          "mos": 0,
+          "status": "Stockout"
+        },
+        {
+          "branch": "Hawassa",
+          "sohUnits": 0,
+          "monthlyDemand": 14969,
+          "mos": 0,
+          "status": "Stockout"
+        },
+        {
+          "branch": "Bahir Dar",
+          "sohUnits": 15060,
+          "monthlyDemand": 14969,
+          "mos": 1.01,
+          "status": "Critical"
+        },
+        {
+          "branch": "Dessie",
+          "sohUnits": 0,
+          "monthlyDemand": 14969,
+          "mos": 0,
+          "status": "Stockout"
+        },
+        {
+          "branch": "Jimma",
+          "sohUnits": 5940,
+          "monthlyDemand": 14969,
+          "mos": 0.4,
+          "status": "Critical"
+        },
+        {
+          "branch": "DKT Central Warehouse",
+          "sohUnits": 1244000,
+          "monthlyDemand": 14969,
+          "mos": 83.11,
+          "status": "Overstock"
+        }
+      ]
+    },
+    {
+      "id": "levepoplant-with-trocars",
+      "name": "LEVEPOPLANT WITH TROCARS",
+      "shortName": "LEVEPOPLANT WITH TRO…",
+      "abcClass": "C",
+      "unitLabel": "Pcs",
+      "nationalSohUnits": 11230,
+      "amcUnits": 906,
+      "nationalMos": 12.4,
+      "pipelineUnits": 0,
+      "pipelineMos": 0,
+      "totalMos": 12.4,
+      "riskLevel": "Overstock",
+      "expiryAlertsCount": 1,
+      "flaggedBatch": "Exp 28-Mar",
+      "actionNote": "Exceeds 12m Max MOS (12.40m total). Defer new orders.",
+      "regions": [
+        {
+          "branch": "Adama",
+          "sohUnits": 780,
+          "monthlyDemand": 113,
+          "mos": 6.9,
+          "status": "Healthy"
+        },
+        {
+          "branch": "Addis Ababa",
+          "sohUnits": 1020,
+          "monthlyDemand": 113,
+          "mos": 9.03,
+          "status": "Healthy"
+        },
+        {
+          "branch": "Dire Dawa",
+          "sohUnits": 350,
+          "monthlyDemand": 113,
+          "mos": 3.1,
+          "status": "Watch"
+        },
+        {
+          "branch": "Hawassa",
+          "sohUnits": 480,
+          "monthlyDemand": 113,
+          "mos": 4.25,
+          "status": "Watch"
+        },
+        {
+          "branch": "Bahir Dar",
+          "sohUnits": 400,
+          "monthlyDemand": 113,
+          "mos": 3.54,
+          "status": "Watch"
+        },
+        {
+          "branch": "Dessie",
+          "sohUnits": 480,
+          "monthlyDemand": 113,
+          "mos": 4.25,
+          "status": "Watch"
+        },
+        {
+          "branch": "Jimma",
+          "sohUnits": 980,
+          "monthlyDemand": 113,
+          "mos": 8.67,
+          "status": "Healthy"
+        },
+        {
+          "branch": "DKT Central Warehouse",
+          "sohUnits": 6740,
+          "monthlyDemand": 113,
+          "mos": 59.65,
+          "status": "Overstock"
+        }
+      ]
+    },
+    {
+      "id": "mela-one",
+      "name": "Mela -One",
+      "shortName": "Mela -One",
+      "abcClass": "A",
+      "unitLabel": "Pcs",
+      "orderCode": "ORD-03",
+      "nationalSohUnits": 689560,
+      "amcUnits": 433352,
+      "nationalMos": 1.59,
+      "pipelineUnits": 3900000,
+      "pipelineMos": 9,
+      "totalMos": 10.59,
+      "riskLevel": "Watch",
+      "expiryAlertsCount": 1,
+      "flaggedBatch": "Exp 29-Dec",
+      "actionNote": "Stock within Min–Max policy band.",
+      "regions": [
+        {
+          "branch": "Adama",
+          "sohUnits": 1280,
+          "monthlyDemand": 54169,
+          "mos": 0.02,
+          "status": "Critical"
+        },
+        {
+          "branch": "Addis Ababa",
+          "sohUnits": 7660,
+          "monthlyDemand": 54169,
+          "mos": 0.14,
+          "status": "Critical"
+        },
+        {
+          "branch": "Dire Dawa",
+          "sohUnits": 0,
+          "monthlyDemand": 54169,
+          "mos": 0,
+          "status": "Stockout"
+        },
+        {
+          "branch": "Hawassa",
+          "sohUnits": 11120,
+          "monthlyDemand": 54169,
+          "mos": 0.21,
+          "status": "Critical"
+        },
+        {
+          "branch": "Bahir Dar",
+          "sohUnits": 5960,
+          "monthlyDemand": 54169,
+          "mos": 0.11,
+          "status": "Critical"
+        },
+        {
+          "branch": "Dessie",
+          "sohUnits": 800,
+          "monthlyDemand": 54169,
+          "mos": 0.01,
+          "status": "Critical"
+        },
+        {
+          "branch": "Jimma",
+          "sohUnits": 4600,
+          "monthlyDemand": 54169,
+          "mos": 0.08,
+          "status": "Critical"
+        },
+        {
+          "branch": "DKT Central Warehouse",
+          "sohUnits": 658140,
+          "monthlyDemand": 54169,
+          "mos": 12.15,
+          "status": "Overstock"
+        }
+      ]
+    },
+    {
+      "id": "mva-duble-valve",
+      "name": "MVA DUBLE VALVE",
+      "shortName": "MVA DUBLE VALVE",
+      "abcClass": "C",
+      "unitLabel": "Pcs",
+      "nationalSohUnits": 4862,
+      "amcUnits": 118,
+      "nationalMos": 41.2,
+      "pipelineUnits": 0,
+      "pipelineMos": 0,
+      "totalMos": 41.2,
+      "riskLevel": "Overstock",
+      "expiryAlertsCount": 1,
+      "flaggedBatch": "Exp 27-Jul",
+      "actionNote": "Exceeds 12m Max MOS (41.20m total). Defer new orders.",
+      "regions": [
+        {
+          "branch": "Adama",
+          "sohUnits": 17,
+          "monthlyDemand": 15,
+          "mos": 1.13,
+          "status": "Critical"
+        },
+        {
+          "branch": "Addis Ababa",
+          "sohUnits": 9,
+          "monthlyDemand": 15,
+          "mos": 0.6,
+          "status": "Critical"
+        },
+        {
+          "branch": "Dire Dawa",
+          "sohUnits": 0,
+          "monthlyDemand": 15,
+          "mos": 0,
+          "status": "Stockout"
+        },
+        {
+          "branch": "Hawassa",
+          "sohUnits": 15,
+          "monthlyDemand": 15,
+          "mos": 1,
+          "status": "Critical"
+        },
+        {
+          "branch": "Bahir Dar",
+          "sohUnits": 25,
+          "monthlyDemand": 15,
+          "mos": 1.67,
+          "status": "Critical"
+        },
+        {
+          "branch": "Dessie",
+          "sohUnits": 8,
+          "monthlyDemand": 15,
+          "mos": 0.53,
+          "status": "Critical"
+        },
+        {
+          "branch": "Jimma",
+          "sohUnits": 9,
+          "monthlyDemand": 15,
+          "mos": 0.6,
+          "status": "Critical"
+        },
+        {
+          "branch": "DKT Central Warehouse",
+          "sohUnits": 4779,
+          "monthlyDemand": 15,
+          "mos": 318.6,
+          "status": "Overstock"
+        }
+      ]
+    },
+    {
+      "id": "safe-t-kit",
+      "name": "SAFE- T-KIT",
+      "shortName": "SAFE- T-KIT",
+      "abcClass": "A",
+      "unitLabel": "Pcs",
+      "orderCode": "ORD-04",
+      "nationalSohUnits": 42516,
+      "amcUnits": 31506,
+      "nationalMos": 1.35,
+      "pipelineUnits": 163000,
+      "pipelineMos": 5.17,
+      "totalMos": 6.52,
+      "riskLevel": "Watch",
+      "expiryAlertsCount": 1,
+      "flaggedBatch": "Exp 28-Aug",
+      "actionNote": "Stock within Min–Max policy band.",
+      "regions": [
+        {
+          "branch": "Adama",
+          "sohUnits": 2862,
+          "monthlyDemand": 3938,
+          "mos": 0.73,
+          "status": "Critical"
+        },
+        {
+          "branch": "Addis Ababa",
+          "sohUnits": 2862,
+          "monthlyDemand": 3938,
+          "mos": 0.73,
+          "status": "Critical"
+        },
+        {
+          "branch": "Dire Dawa",
+          "sohUnits": 0,
+          "monthlyDemand": 3938,
+          "mos": 0,
+          "status": "Stockout"
+        },
+        {
+          "branch": "Hawassa",
+          "sohUnits": 0,
+          "monthlyDemand": 3938,
+          "mos": 0,
+          "status": "Stockout"
+        },
+        {
+          "branch": "Bahir Dar",
+          "sohUnits": 2718,
+          "monthlyDemand": 3938,
+          "mos": 0.69,
+          "status": "Critical"
+        },
+        {
+          "branch": "Dessie",
+          "sohUnits": 1872,
+          "monthlyDemand": 3938,
+          "mos": 0.48,
+          "status": "Critical"
+        },
+        {
+          "branch": "Jimma",
+          "sohUnits": 0,
+          "monthlyDemand": 3938,
+          "mos": 0,
+          "status": "Stockout"
+        },
+        {
+          "branch": "DKT Central Warehouse",
+          "sohUnits": 32202,
+          "monthlyDemand": 3938,
+          "mos": 8.18,
+          "status": "Healthy"
+        }
+      ]
+    },
+    {
+      "id": "miso-fem-misoprostol-of-12",
+      "name": "Miso Fem  (Misoprostol) of 12",
+      "shortName": "Miso Fem  (Misoprost…",
+      "abcClass": "C",
+      "unitLabel": "Tab",
+      "nationalSohUnits": 53028,
+      "amcUnits": 870,
+      "nationalMos": 60.95,
+      "pipelineUnits": 0,
+      "pipelineMos": 0,
+      "totalMos": 60.95,
+      "riskLevel": "Overstock",
+      "expiryAlertsCount": 1,
+      "flaggedBatch": "Exp 27-Aug",
+      "actionNote": "Exceeds 12m Max MOS (60.95m total). Defer new orders.",
+      "regions": [
+        {
+          "branch": "Adama",
+          "sohUnits": 462,
+          "monthlyDemand": 109,
+          "mos": 4.24,
+          "status": "Watch"
+        },
+        {
+          "branch": "Addis Ababa",
+          "sohUnits": 1434,
+          "monthlyDemand": 109,
+          "mos": 13.16,
+          "status": "Overstock"
+        },
+        {
+          "branch": "Dire Dawa",
+          "sohUnits": 516,
+          "monthlyDemand": 109,
+          "mos": 4.73,
+          "status": "Watch"
+        },
+        {
+          "branch": "Hawassa",
+          "sohUnits": 516,
+          "monthlyDemand": 109,
+          "mos": 4.73,
+          "status": "Watch"
+        },
+        {
+          "branch": "Bahir Dar",
+          "sohUnits": 180,
+          "monthlyDemand": 109,
+          "mos": 1.65,
+          "status": "Critical"
+        },
+        {
+          "branch": "Dessie",
+          "sohUnits": 534,
+          "monthlyDemand": 109,
+          "mos": 4.9,
+          "status": "Watch"
+        },
+        {
+          "branch": "Jimma",
+          "sohUnits": 1350,
+          "monthlyDemand": 109,
+          "mos": 12.39,
+          "status": "Overstock"
+        },
+        {
+          "branch": "DKT Central Warehouse",
+          "sohUnits": 48036,
+          "monthlyDemand": 109,
+          "mos": 440.7,
+          "status": "Overstock"
+        }
+      ]
+    },
+    {
+      "id": "sensation-ribbed-condoms-3pack",
+      "name": "SENSATION \"Ribbed\" Condoms 3pack",
+      "shortName": "SENSATION \"Ribbed\" C…",
+      "abcClass": "A",
+      "unitLabel": "Pcs",
+      "nationalSohUnits": 11786688,
+      "amcUnits": 691776,
+      "nationalMos": 17.04,
+      "pipelineUnits": 0,
+      "pipelineMos": 0,
+      "totalMos": 17.04,
+      "riskLevel": "Overstock",
+      "expiryAlertsCount": 1,
+      "flaggedBatch": "Exp 30-Jan",
+      "actionNote": "Exceeds 12m Max MOS (17.04m total). Defer new orders.",
+      "regions": [
+        {
+          "branch": "Adama",
+          "sohUnits": 111024,
+          "monthlyDemand": 86472,
+          "mos": 1.28,
+          "status": "Critical"
+        },
+        {
+          "branch": "Addis Ababa",
+          "sohUnits": 250992,
+          "monthlyDemand": 86472,
+          "mos": 2.9,
+          "status": "Watch"
+        },
+        {
+          "branch": "Dire Dawa",
+          "sohUnits": 117216,
+          "monthlyDemand": 86472,
+          "mos": 1.36,
+          "status": "Critical"
+        },
+        {
+          "branch": "Hawassa",
+          "sohUnits": 187488,
+          "monthlyDemand": 86472,
+          "mos": 2.17,
+          "status": "Watch"
+        },
+        {
+          "branch": "Bahir Dar",
+          "sohUnits": 151920,
+          "monthlyDemand": 86472,
+          "mos": 1.76,
+          "status": "Critical"
+        },
+        {
+          "branch": "Dessie",
+          "sohUnits": 238896,
+          "monthlyDemand": 86472,
+          "mos": 2.76,
+          "status": "Watch"
+        },
+        {
+          "branch": "Jimma",
+          "sohUnits": 245376,
+          "monthlyDemand": 86472,
+          "mos": 2.84,
+          "status": "Watch"
+        },
+        {
+          "branch": "DKT Central Warehouse",
+          "sohUnits": 10483776,
+          "monthlyDemand": 86472,
+          "mos": 121.24,
+          "status": "Overstock"
+        }
+      ]
+    }
+  ],
+  "orders": [
+    {
+      "orderCode": "ORD-01",
+      "skuId": "choice-oc-pills",
+      "skuName": "CHOICE Oc Pills",
+      "abcClass": "A",
+      "quantityLabel": "1,500,000 Cycle",
+      "quantityUnits": 1500000,
+      "riskTag": "WATCH",
+      "origin": "Senador",
+      "currentStatus": "Purchase Order Issued",
+      "destination": "DKT Central Warehouse",
+      "stageIndex": 1,
+      "edd": "Mid February",
+      "mosImpactLabel": "+3.94m -> 8.51m Total MOS",
+      "mosDelta": 3.94,
+      "actionGuidance": "Monitor shipment #1 to DKT Central Warehouse."
+    },
+    {
+      "orderCode": "ORD-02",
+      "skuId": "hiwot-trust-3-pack-condom",
+      "skuName": "HIWOT TRUST 3 PACK CONDOM",
+      "abcClass": "A",
+      "quantityLabel": "11,059,200 Pcs",
+      "quantityUnits": 11059200,
+      "riskTag": "LOW RISK",
+      "origin": "International Supplier",
+      "currentStatus": "Purchase Order Issued",
+      "destination": "DKT Central Warehouse",
+      "stageIndex": 1,
+      "edd": "March Beginning",
+      "mosImpactLabel": "+7.56m -> 14.40m Total MOS",
+      "mosDelta": 7.56,
+      "actionGuidance": "Monitor shipment #3 to DKT Central Warehouse."
+    },
+    {
+      "orderCode": "ORD-03",
+      "skuId": "mela-one",
+      "skuName": "Mela -One",
+      "abcClass": "A",
+      "quantityLabel": "3,900,000 Pcs",
+      "quantityUnits": 3900000,
+      "riskTag": "WATCH",
+      "origin": "International Supplier",
+      "currentStatus": "Purchase Order Issued",
+      "destination": "DKT Central Warehouse",
+      "stageIndex": 1,
+      "edd": "25-Jan-27",
+      "mosImpactLabel": "+9.00m -> 10.59m Total MOS",
+      "mosDelta": 9,
+      "actionGuidance": "Monitor shipment #9 to DKT Central Warehouse."
+    },
+    {
+      "orderCode": "ORD-04",
+      "skuId": "safe-t-kit",
+      "skuName": "SAFE- T-KIT",
+      "abcClass": "A",
+      "quantityLabel": "163,000 Pcs",
+      "quantityUnits": 163000,
+      "riskTag": "WATCH",
+      "origin": "International Supplier",
+      "currentStatus": "Purchase Order Issued",
+      "destination": "DKT Central Warehouse",
+      "stageIndex": 1,
+      "edd": "163,000 Expected on January End o February Beginning",
+      "mosImpactLabel": "+5.17m -> 6.52m Total MOS",
+      "mosDelta": 5.17,
+      "actionGuidance": "Monitor shipment #11 to DKT Central Warehouse."
+    }
+  ],
+  "monitoringRows": [
+    {
+      "id": "choice-oc-pills",
+      "sNo": 1,
+      "itemName": "CHOICE Oc Pills",
+      "unit": "Cycle",
+      "abcClass": "A",
+      "hubs": {
+        "adama": 62046,
+        "addisAbaba": 19008,
+        "direDawa": 1782,
+        "hawassa": 30078,
+        "bahirDar": 23922,
+        "dessie": 26946,
+        "jimma": 12312,
+        "centerSoh": 1561752
+      },
+      "nationalStock": 1737846,
+      "expiryDate": "29-Jan",
+      "monthlySales": {
+        "jan2026": 371250,
+        "feb2026": 406242,
+        "mar2026": 454842,
+        "apr2026": 231174,
+        "may2026": 370440,
+        "jun2026": 314874,
+        "jul26": 354726,
+        "aug26": 391284,
+        "sep26": 426492,
+        "oct26": 407700,
+        "nov26": 454626
+      },
+      "averageSales": 380332,
+      "averageSalesOverride": 380332,
+      "dosDays": 0,
+      "adAmc": 471414,
+      "projectedOutOfStockDate": "22-Mar-27",
+      "centralMos": 4.11,
+      "nationalMos": 4.57,
+      "pipelineQuantity": 1500000,
+      "pipelineStatus": "Purchase Order Issued",
+      "edd": "Mid February",
+      "pipelineMos": 3.94,
+      "totalMos": 8.51,
+      "minMos": 6,
+      "maxMos": 12,
+      "riskStatus": "LOW RISK",
+      "supplier": "Senador",
+      "countryOfOrigin": "",
+      "mitigationPlan": "",
+      "riskResponseStatus": "",
+      "updatedAt": "2026-12-16",
+      "updatedBy": "System Administrator"
+    },
+    {
+      "id": "depogestin-inj",
+      "sNo": 2,
+      "itemName": "DEPOGESTIN INJ.",
+      "unit": "Cvial",
+      "abcClass": "A",
+      "hubs": {
+        "adama": 374980,
+        "addisAbaba": 29050,
+        "direDawa": 25575,
+        "hawassa": 27050,
+        "bahirDar": 93500,
+        "dessie": 70225,
+        "jimma": 319925,
+        "centerSoh": 5212600
+      },
+      "nationalStock": 6152905,
+      "expiryDate": "30-Apr",
+      "monthlySales": {
+        "jan2026": 130750,
+        "feb2026": 155920,
+        "mar2026": 123250,
+        "apr2026": 30700,
+        "may2026": 65950,
+        "jun2026": 93000,
+        "jul26": 51580,
+        "aug26": 48075,
+        "sep26": 929450,
+        "oct26": 400250,
+        "nov26": 337325
+      },
+      "averageSales": 202893,
+      "averageSalesOverride": 202893,
+      "dosDays": 0,
+      "adAmc": 231167,
+      "projectedOutOfStockDate": "17-Feb-29",
+      "centralMos": 25.69,
+      "nationalMos": 30.33,
+      "pipelineQuantity": 0,
+      "pipelineStatus": "",
+      "edd": "",
+      "pipelineMos": 0,
+      "totalMos": 30.33,
+      "minMos": 6,
+      "maxMos": 12,
+      "riskStatus": "MEDIUM RISK",
+      "supplier": "",
+      "countryOfOrigin": "",
+      "mitigationPlan": "",
+      "riskResponseStatus": "",
+      "updatedAt": "2026-12-16",
+      "updatedBy": "System Administrator"
+    },
+    {
+      "id": "hiwot-trust-3-pack-condom",
+      "sNo": 3,
+      "itemName": "HIWOT TRUST 3 PACK CONDOM",
+      "unit": "Pcs",
+      "abcClass": "A",
+      "hubs": {
+        "adama": 236448,
+        "addisAbaba": 182016,
+        "direDawa": 222048,
+        "hawassa": 170496,
+        "bahirDar": 195120,
+        "dessie": 187920,
+        "jimma": 409680,
+        "centerSoh": 8394624
+      },
+      "nationalStock": 9998352,
+      "expiryDate": "Jun-31",
+      "monthlySales": {
+        "jan2026": 1465632,
+        "feb2026": 1686096,
+        "mar2026": 2281680,
+        "apr2026": 791568,
+        "may2026": 1322784,
+        "jun2026": 1243296,
+        "jul26": 1370736,
+        "aug26": 1685808,
+        "sep26": 1214784,
+        "oct26": 1558080,
+        "nov26": 1201536
+      },
+      "averageSales": 1462046,
+      "averageSalesOverride": 1462046,
+      "dosDays": 0,
+      "adAmc": 1854016,
+      "projectedOutOfStockDate": "13-May-27",
+      "centralMos": 5.74,
+      "nationalMos": 6.84,
+      "pipelineQuantity": 11059200,
+      "pipelineStatus": "Purchase Order Issued",
+      "edd": "March Beginning",
+      "pipelineMos": 7.56,
+      "totalMos": 14.4,
+      "minMos": 6,
+      "maxMos": 12,
+      "riskStatus": "MEDIUM RISK",
+      "supplier": "",
+      "countryOfOrigin": "",
+      "mitigationPlan": "",
+      "riskResponseStatus": "",
+      "updatedAt": "2026-12-16",
+      "updatedBy": "System Administrator"
+    },
+    {
+      "id": "implanon-nxt",
+      "sNo": 4,
+      "itemName": "IMPLANON NXT",
+      "unit": "Each",
+      "abcClass": "C",
+      "hubs": {
+        "adama": 55,
+        "addisAbaba": 0,
+        "direDawa": 0,
+        "hawassa": 0,
+        "bahirDar": 0,
+        "dessie": 0,
+        "jimma": 0,
+        "centerSoh": 419
+      },
+      "nationalStock": 474,
+      "expiryDate": "28-Mar",
+      "monthlySales": {
+        "jan2026": 90,
+        "feb2026": 4537,
+        "mar2026": 75,
+        "apr2026": 0,
+        "may2026": 313,
+        "jun2026": 1103,
+        "jul26": 132,
+        "aug26": 95,
+        "sep26": 224,
+        "oct26": 299,
+        "nov26": 159
+      },
+      "averageSales": 687,
+      "averageSalesOverride": 687,
+      "dosDays": 0,
+      "adAmc": 932,
+      "projectedOutOfStockDate": "15-Dec-26",
+      "centralMos": 0.61,
+      "nationalMos": 0.69,
+      "pipelineQuantity": 0,
+      "pipelineStatus": "",
+      "edd": "",
+      "pipelineMos": 0,
+      "totalMos": 0.69,
+      "minMos": 6,
+      "maxMos": 12,
+      "riskStatus": "HIGH RISK",
+      "supplier": "",
+      "countryOfOrigin": "",
+      "mitigationPlan": "",
+      "riskResponseStatus": "",
+      "updatedAt": "2026-12-16",
+      "updatedBy": "System Administrator"
+    },
+    {
+      "id": "i-plan",
+      "sNo": 5,
+      "itemName": "I-plan",
+      "unit": "Cycle",
+      "abcClass": "A",
+      "hubs": {
+        "adama": 5724,
+        "addisAbaba": 3510,
+        "direDawa": 1296,
+        "hawassa": 6912,
+        "bahirDar": 594,
+        "dessie": 1134,
+        "jimma": 6156,
+        "centerSoh": 132171
+      },
+      "nationalStock": 157497,
+      "expiryDate": "28-Jun",
+      "monthlySales": {
+        "jan2026": 29808,
+        "feb2026": 33318,
+        "mar2026": 25002,
+        "apr2026": 13446,
+        "may2026": 22032,
+        "jun2026": 26136,
+        "jul26": 22518,
+        "aug26": 31752,
+        "sep26": 25110,
+        "oct26": 23706,
+        "nov26": 24624
+      },
+      "averageSales": 25283,
+      "averageSalesOverride": 25283,
+      "dosDays": 0,
+      "adAmc": 32521,
+      "projectedOutOfStockDate": "26-Apr-27",
+      "centralMos": 5.23,
+      "nationalMos": 6.23,
+      "pipelineQuantity": 0,
+      "pipelineStatus": "",
+      "edd": "",
+      "pipelineMos": 0,
+      "totalMos": 6.23,
+      "minMos": 6,
+      "maxMos": 12,
+      "riskStatus": "LOW RISK",
+      "supplier": "",
+      "countryOfOrigin": "",
+      "mitigationPlan": "",
+      "riskResponseStatus": "",
+      "updatedAt": "2026-12-16",
+      "updatedBy": "System Administrator"
+    },
+    {
+      "id": "iucd-generic",
+      "sNo": 6,
+      "itemName": "IUCD Generic",
+      "unit": "Pcs",
+      "abcClass": "A",
+      "hubs": {
+        "adama": 80110,
+        "addisAbaba": 2430,
+        "direDawa": 2510,
+        "hawassa": 27350,
+        "bahirDar": 6257,
+        "dessie": 1535,
+        "jimma": 53300,
+        "centerSoh": 1456426
+      },
+      "nationalStock": 1629918,
+      "expiryDate": "30-Apr",
+      "monthlySales": {
+        "jan2026": 250,
+        "feb2026": 9590,
+        "mar2026": 500,
+        "apr2026": 1100,
+        "may2026": 400,
+        "jun2026": 1090,
+        "jul26": 385,
+        "aug26": 1900,
+        "sep26": 7163,
+        "oct26": 4450,
+        "nov26": 5735
+      },
+      "averageSales": 2960,
+      "averageSalesOverride": null,
+      "dosDays": 0,
+      "adAmc": 3176,
+      "projectedOutOfStockDate": ">5 yrs (513m)",
+      "centralMos": 492.04,
+      "nationalMos": 550.65,
+      "pipelineQuantity": 0,
+      "pipelineStatus": "",
+      "edd": "",
+      "pipelineMos": 0,
+      "totalMos": 550.65,
+      "minMos": 6,
+      "maxMos": 12,
+      "riskStatus": "MEDIUM RISK",
+      "supplier": "",
+      "countryOfOrigin": "",
+      "mitigationPlan": "",
+      "riskResponseStatus": "",
+      "updatedAt": "2026-12-16",
+      "updatedBy": "System Administrator"
+    },
+    {
+      "id": "lemlem-ors-orange",
+      "sNo": 7,
+      "itemName": "LEMLEM ORS ORANGE",
+      "unit": "Sachet",
+      "abcClass": "A",
+      "hubs": {
+        "adama": 0,
+        "addisAbaba": 2200,
+        "direDawa": 0,
+        "hawassa": 0,
+        "bahirDar": 15060,
+        "dessie": 0,
+        "jimma": 5940,
+        "centerSoh": 1244000
+      },
+      "nationalStock": 1267200,
+      "expiryDate": "28-Aug",
+      "monthlySales": {
+        "jan2026": 219820,
+        "feb2026": 199700,
+        "mar2026": 143780,
+        "apr2026": 70580,
+        "may2026": 132020,
+        "jun2026": 116220,
+        "jul26": 100580,
+        "aug26": 131560,
+        "sep26": 67400,
+        "oct26": 15820,
+        "nov26": 10380
+      },
+      "averageSales": 119748,
+      "averageSalesOverride": 119748,
+      "dosDays": 0,
+      "adAmc": 167719,
+      "projectedOutOfStockDate": "18-Jul-27",
+      "centralMos": 10.39,
+      "nationalMos": 10.58,
+      "pipelineQuantity": 0,
+      "pipelineStatus": "",
+      "edd": "",
+      "pipelineMos": 0,
+      "totalMos": 10.58,
+      "minMos": 5,
+      "maxMos": 12,
+      "riskStatus": "LOW RISK",
+      "supplier": "",
+      "countryOfOrigin": "",
+      "mitigationPlan": "",
+      "riskResponseStatus": "",
+      "updatedAt": "2026-12-16",
+      "updatedBy": "System Administrator"
+    },
+    {
+      "id": "levepoplant-with-trocars",
+      "sNo": 8,
+      "itemName": "LEVEPOPLANT WITH TROCARS",
+      "unit": "Pcs",
+      "abcClass": "C",
+      "hubs": {
+        "adama": 780,
+        "addisAbaba": 1020,
+        "direDawa": 350,
+        "hawassa": 480,
+        "bahirDar": 400,
+        "dessie": 480,
+        "jimma": 980,
+        "centerSoh": 6740
+      },
+      "nationalStock": 11230,
+      "expiryDate": "28-Mar",
+      "monthlySales": {
+        "jan2026": 20,
+        "feb2026": 6980,
+        "mar2026": 580,
+        "apr2026": 210,
+        "may2026": 140,
+        "jun2026": 19,
+        "jul26": 0,
+        "aug26": 170,
+        "sep26": 160,
+        "oct26": 780,
+        "nov26": 470
+      },
+      "averageSales": 906,
+      "averageSalesOverride": 906,
+      "dosDays": 0,
+      "adAmc": 1175,
+      "projectedOutOfStockDate": "17-Sep-27",
+      "centralMos": 7.44,
+      "nationalMos": 12.4,
+      "pipelineQuantity": 0,
+      "pipelineStatus": "",
+      "edd": "",
+      "pipelineMos": 0,
+      "totalMos": 12.4,
+      "minMos": 5,
+      "maxMos": 12,
+      "riskStatus": "MEDIUM RISK",
+      "supplier": "",
+      "countryOfOrigin": "",
+      "mitigationPlan": "",
+      "riskResponseStatus": "",
+      "updatedAt": "2026-12-16",
+      "updatedBy": "System Administrator"
+    },
+    {
+      "id": "mela-one",
+      "sNo": 9,
+      "itemName": "Mela -One",
+      "unit": "Pcs",
+      "abcClass": "A",
+      "hubs": {
+        "adama": 1280,
+        "addisAbaba": 7660,
+        "direDawa": 0,
+        "hawassa": 11120,
+        "bahirDar": 5960,
+        "dessie": 800,
+        "jimma": 4600,
+        "centerSoh": 658140
+      },
+      "nationalStock": 689560,
+      "expiryDate": "29-Dec",
+      "monthlySales": {
+        "jan2026": 565320,
+        "feb2026": 667660,
+        "mar2026": 898940,
+        "apr2026": 303640,
+        "may2026": 341000,
+        "jun2026": 700860,
+        "jul26": 436240,
+        "aug26": 41280,
+        "sep26": 9100,
+        "oct26": 369480,
+        "nov26": 269020
+      },
+      "averageSales": 433352,
+      "averageSalesOverride": 433352,
+      "dosDays": 60,
+      "adAmc": 917988,
+      "projectedOutOfStockDate": "23-Dec-26",
+      "centralMos": 1.52,
+      "nationalMos": 1.59,
+      "pipelineQuantity": 3900000,
+      "pipelineStatus": "Purchase Order Issued",
+      "edd": "25-Jan-27",
+      "pipelineMos": 9,
+      "totalMos": 10.59,
+      "minMos": 5,
+      "maxMos": 12,
+      "riskStatus": "LOW RISK",
+      "supplier": "",
+      "countryOfOrigin": "",
+      "mitigationPlan": "",
+      "riskResponseStatus": "",
+      "updatedAt": "2026-12-16",
+      "updatedBy": "System Administrator"
+    },
+    {
+      "id": "mva-duble-valve",
+      "sNo": 10,
+      "itemName": "MVA DUBLE VALVE",
+      "unit": "Pcs",
+      "abcClass": "C",
+      "hubs": {
+        "adama": 17,
+        "addisAbaba": 9,
+        "direDawa": 0,
+        "hawassa": 15,
+        "bahirDar": 25,
+        "dessie": 8,
+        "jimma": 9,
+        "centerSoh": 4779
+      },
+      "nationalStock": 4862,
+      "expiryDate": "27-Jul",
+      "monthlySales": {
+        "jan2026": 36,
+        "feb2026": 31,
+        "mar2026": 636,
+        "apr2026": 238,
+        "may2026": 31,
+        "jun2026": 32,
+        "jul26": 28,
+        "aug26": 44,
+        "sep26": 52,
+        "oct26": 51,
+        "nov26": 71
+      },
+      "averageSales": 118,
+      "averageSalesOverride": 118,
+      "dosDays": 0,
+      "adAmc": 160,
+      "projectedOutOfStockDate": "12-Jun-29",
+      "centralMos": 40.5,
+      "nationalMos": 41.2,
+      "pipelineQuantity": 0,
+      "pipelineStatus": "",
+      "edd": "",
+      "pipelineMos": 0,
+      "totalMos": 41.2,
+      "minMos": 6,
+      "maxMos": 12,
+      "riskStatus": "MEDIUM RISK",
+      "supplier": "",
+      "countryOfOrigin": "",
+      "mitigationPlan": "",
+      "riskResponseStatus": "",
+      "updatedAt": "2026-12-16",
+      "updatedBy": "System Administrator"
+    },
+    {
+      "id": "safe-t-kit",
+      "sNo": 11,
+      "itemName": "SAFE- T-KIT",
+      "unit": "Pcs",
+      "abcClass": "A",
+      "hubs": {
+        "adama": 2862,
+        "addisAbaba": 2862,
+        "direDawa": 0,
+        "hawassa": 0,
+        "bahirDar": 2718,
+        "dessie": 1872,
+        "jimma": 0,
+        "centerSoh": 32202
+      },
+      "nationalStock": 42516,
+      "expiryDate": "28-Aug",
+      "monthlySales": {
+        "jan2026": 32716,
+        "feb2026": 36186,
+        "mar2026": 52048,
+        "apr2026": 19318,
+        "may2026": 36806,
+        "jun2026": 55755,
+        "jul26": 55794,
+        "aug26": 23677,
+        "sep26": 2412,
+        "oct26": 350,
+        "nov26": 120960
+      },
+      "averageSales": 31506,
+      "averageSalesOverride": 31506,
+      "dosDays": 60,
+      "adAmc": 72881,
+      "projectedOutOfStockDate": "18-Dec-26",
+      "centralMos": 1.02,
+      "nationalMos": 1.35,
+      "pipelineQuantity": 163000,
+      "pipelineStatus": "Purchase Order Issued",
+      "edd": "163,000 Expected on January End o February Beginning",
+      "pipelineMos": 5.17,
+      "totalMos": 6.52,
+      "minMos": 6,
+      "maxMos": 12,
+      "riskStatus": "LOW RISK",
+      "supplier": "",
+      "countryOfOrigin": "",
+      "mitigationPlan": "",
+      "riskResponseStatus": "",
+      "updatedAt": "2026-12-16",
+      "updatedBy": "System Administrator"
+    },
+    {
+      "id": "miso-fem-misoprostol-of-12",
+      "sNo": 12,
+      "itemName": "Miso Fem  (Misoprostol) of 12",
+      "unit": "Tab",
+      "abcClass": "C",
+      "hubs": {
+        "adama": 462,
+        "addisAbaba": 1434,
+        "direDawa": 516,
+        "hawassa": 516,
+        "bahirDar": 180,
+        "dessie": 534,
+        "jimma": 1350,
+        "centerSoh": 48036
+      },
+      "nationalStock": 53028,
+      "expiryDate": "27-Aug",
+      "monthlySales": {
+        "jan2026": 0,
+        "feb2026": 0,
+        "mar2026": 636,
+        "apr2026": 1218,
+        "may2026": 768,
+        "jun2026": 390,
+        "jul26": 156,
+        "aug26": 144,
+        "sep26": 876,
+        "oct26": 4516,
+        "nov26": 1046
+      },
+      "averageSales": 870,
+      "averageSalesOverride": 870,
+      "dosDays": 0,
+      "adAmc": 594,
+      "projectedOutOfStockDate": ">5 yrs (89m)",
+      "centralMos": 55.21,
+      "nationalMos": 60.95,
+      "pipelineQuantity": 0,
+      "pipelineStatus": "",
+      "edd": "",
+      "pipelineMos": 0,
+      "totalMos": 60.95,
+      "minMos": 6,
+      "maxMos": 12,
+      "riskStatus": "MEDIUM RISK",
+      "supplier": "",
+      "countryOfOrigin": "",
+      "mitigationPlan": "",
+      "riskResponseStatus": "",
+      "updatedAt": "2026-12-16",
+      "updatedBy": "System Administrator"
+    },
+    {
+      "id": "sensation-ribbed-condoms-3pack",
+      "sNo": 13,
+      "itemName": "SENSATION \"Ribbed\" Condoms 3pack",
+      "unit": "Pcs",
+      "abcClass": "A",
+      "hubs": {
+        "adama": 111024,
+        "addisAbaba": 250992,
+        "direDawa": 117216,
+        "hawassa": 187488,
+        "bahirDar": 151920,
+        "dessie": 238896,
+        "jimma": 245376,
+        "centerSoh": 10483776
+      },
+      "nationalStock": 11786688,
+      "expiryDate": "30-Jan",
+      "monthlySales": {
+        "jan2026": 812304,
+        "feb2026": 630144,
+        "mar2026": 968832,
+        "apr2026": 407376,
+        "may2026": 588960,
+        "jun2026": 506160,
+        "jul26": 658080,
+        "aug26": 719424,
+        "sep26": 673632,
+        "oct26": 952848,
+        "nov26": 559008
+      },
+      "averageSales": 691776,
+      "averageSalesOverride": 691776,
+      "dosDays": 0,
+      "adAmc": 846633,
+      "projectedOutOfStockDate": "28-Jan-28",
+      "centralMos": 15.15,
+      "nationalMos": 17.04,
+      "pipelineQuantity": 0,
+      "pipelineStatus": "",
+      "edd": "",
+      "pipelineMos": 0,
+      "totalMos": 17.04,
+      "minMos": 6,
+      "maxMos": 12,
+      "riskStatus": "MEDIUM RISK",
+      "supplier": "",
+      "countryOfOrigin": "",
+      "mitigationPlan": "",
+      "riskResponseStatus": "",
+      "updatedAt": "2026-12-16",
+      "updatedBy": "System Administrator"
+    }
+  ],
+  "inventoryMeta": {
+    "hasLiveEdits": true,
+    "importStatusLabel": "Updated IUCD Generic (Total MOS 550.65m · MEDIUM RISK)"
+  },
+  "tasks": [
+    {
+      "id": "rt-m1",
+      "title": "National & 8-Region Stock Status Reconciliation",
+      "department": "LOGISTICS & INVENTORY",
+      "owner": "Assefa Hagose",
+      "cadence": "Monthly",
+      "completed": true,
+      "verified": true,
+      "connectedKpis": [
+        "K1",
+        "K2",
+        "K11"
+      ]
+    },
+    {
+      "id": "rt-m2",
+      "title": "Fleet OTD & FEFO Expiry Alert Audit (21 Alerts)",
+      "department": "LOGISTICS & INVENTORY",
+      "owner": "Assefa Hagose",
+      "cadence": "Monthly",
+      "completed": true,
+      "verified": true,
+      "connectedKpis": [
+        "K3",
+        "K12"
+      ]
+    },
+    {
+      "id": "rt-m3",
+      "title": "Djibouti–DKT Central WH Port Pipeline & LC Status Pack",
+      "department": "PROCUREMENT",
+      "owner": "Bemnet Abebe",
+      "cadence": "Monthly",
+      "completed": true,
+      "verified": true,
+      "connectedKpis": [
+        "K4",
+        "K5",
+        "K13",
+        "K15"
+      ]
+    },
+    {
+      "id": "rt-m4",
+      "title": "SAP B1 Uptime & POS Sync Reconciliation Log",
+      "department": "MIS / IT",
+      "owner": "Ahmed Seid",
+      "cadence": "Monthly",
+      "completed": true,
+      "verified": true,
+      "connectedKpis": [
+        "K9",
+        "K10",
+        "K18",
+        "K19"
+      ]
+    },
+    {
+      "id": "rt-d1",
+      "title": "DKT Central Warehouse Gate Receipt & GRN Posting",
+      "department": "LOGISTICS & INVENTORY",
+      "owner": "Assefa Hagose",
+      "cadence": "Daily",
+      "completed": true,
+      "verified": true,
+      "connectedKpis": [
+        "K1",
+        "K11"
+      ]
+    },
+    {
+      "id": "rt-d2",
+      "title": "Dire Dawa & Bahir Dar Zero-Stock Dispatch Follow-up",
+      "department": "LOGISTICS & INVENTORY",
+      "owner": "Assefa Hagose",
+      "cadence": "Daily",
+      "completed": true,
+      "verified": true,
+      "connectedKpis": [
+        "K1",
+        "K3"
+      ]
+    },
+    {
+      "id": "rt-d3",
+      "title": "Djibouti Customs Broker Clearance Check (ORD-03/04)",
+      "department": "PROCUREMENT",
+      "owner": "Bemnet Abebe",
+      "cadence": "Daily",
+      "completed": true,
+      "verified": true,
+      "connectedKpis": [
+        "K4"
+      ]
+    },
+    {
+      "id": "rt-d4",
+      "title": "SAP B1 Server Health & Daily POS Batch Sync",
+      "department": "MIS / IT",
+      "owner": "Ahmed Seid",
+      "cadence": "Daily",
+      "completed": true,
+      "verified": true,
+      "connectedKpis": [
+        "K9",
+        "K10"
+      ]
+    },
+    {
+      "id": "rt-d5",
+      "title": "MVA Flagged Batch Expiry FEFO Pull List",
+      "department": "LOGISTICS & INVENTORY",
+      "owner": "Assefa Hagose",
+      "cadence": "Daily",
+      "completed": true,
+      "verified": true,
+      "connectedKpis": [
+        "K12"
+      ]
+    },
+    {
+      "id": "rt-d6",
+      "title": "SAFE-T-KIT Branch Allocation Plan (Batch #SK-2409)",
+      "department": "LOGISTICS & INVENTORY",
+      "owner": "Assefa Hagose",
+      "cadence": "Daily",
+      "completed": true,
+      "verified": true,
+      "connectedKpis": [
+        "K1",
+        "K3"
+      ]
+    },
+    {
+      "id": "rt-d7",
+      "title": "Finance LC Confirmation for ORD-08 (S-Kit & Condom)",
+      "department": "PROCUREMENT",
+      "owner": "Bemnet Abebe",
+      "cadence": "Daily",
+      "completed": true,
+      "verified": true,
+      "connectedKpis": [
+        "K4",
+        "K5"
+      ]
+    },
+    {
+      "id": "rt-d8",
+      "title": "Supplier Performance Scorecard Compilation (K14)",
+      "department": "PROCUREMENT",
+      "owner": "Bemnet Abebe",
+      "cadence": "Daily",
+      "completed": true,
+      "verified": true,
+      "connectedKpis": [
+        "K14"
+      ]
+    },
+    {
+      "id": "rt-d9",
+      "title": "EFDA Product Registration Dossier Follow-up (K6)",
+      "department": "REGULATORY AFFAIRS",
+      "owner": "Mintesinote Nida",
+      "cadence": "Daily",
+      "completed": true,
+      "verified": true,
+      "connectedKpis": [
+        "K6"
+      ]
+    },
+    {
+      "id": "rt-d10",
+      "title": "Marketing Clearance SLA Escalation Log (K8)",
+      "department": "REGULATORY AFFAIRS",
+      "owner": "Mintesinote Nida",
+      "cadence": "Daily",
+      "completed": true,
+      "verified": true,
+      "connectedKpis": [
+        "K8"
+      ]
+    },
+    {
+      "id": "rt-d11",
+      "title": "GDP / CAPA Closure Evidence Collection (K7/K17)",
+      "department": "REGULATORY AFFAIRS",
+      "owner": "Mintesinote Nida",
+      "cadence": "Daily",
+      "completed": true,
+      "verified": true,
+      "connectedKpis": [
+        "K7",
+        "K17"
+      ]
+    },
+    {
+      "id": "rt-d12",
+      "title": "Import Permit Timeliness Tracker Update (K16)",
+      "department": "REGULATORY AFFAIRS",
+      "owner": "Mintesinote Nida",
+      "cadence": "Daily",
+      "completed": true,
+      "verified": true,
+      "connectedKpis": [
+        "K16"
+      ]
+    },
+    {
+      "id": "rt-d13",
+      "title": "User Access Compliance & Role Audit Review (K20)",
+      "department": "MIS / IT",
+      "owner": "Ahmed Seid",
+      "cadence": "Daily",
+      "completed": true,
+      "verified": true,
+      "connectedKpis": [
+        "K20"
+      ]
+    }
+  ],
+  "reviews": [],
+  "monthlySpend": [],
+  "monthlyRiskOverrides": {},
+  "thresholdConfig": {
+    "enabled": true,
+    "kpiCriticalPct": 80,
+    "kpiWatchPct": 90,
+    "stockCriticalMos": 2,
+    "stockWatchMos": 5,
+    "expiryAlertLimit": 15,
+    "notifyOnZeroBranchStockout": true,
+    "perKpiMinPct": {}
+  },
+  "lastUpdatedBy": {
+    "id": "act-1797447266926-8d6c39",
+    "username": "admin",
+    "displayName": "System Administrator",
+    "role": "admin",
+    "action": "Completed task: GDP / CAPA Closure Evidence Collection (K7/K17)",
+    "timestamp": "2026-12-16T18:54:26.926Z"
+  },
+  "activityFeed": [
+    {
+      "id": "act-1797447266926-8d6c39",
+      "username": "admin",
+      "displayName": "System Administrator",
+      "role": "admin",
+      "action": "Completed task: GDP / CAPA Closure Evidence Collection (K7/K17)",
+      "timestamp": "2026-12-16T18:54:26.926Z"
+    },
+    {
+      "id": "act-1797447246360-599a12",
+      "username": "admin",
+      "displayName": "System Administrator",
+      "role": "admin",
+      "action": "Completed task: EFDA Product Registration Dossier Follow-up (K6)",
+      "timestamp": "2026-12-16T18:54:06.361Z"
+    },
+    {
+      "id": "act-1797447031707-20c40d",
+      "username": "admin",
+      "displayName": "System Administrator",
+      "role": "admin",
+      "action": "Completed task: Import Permit Timeliness Tracker Update (K16)",
+      "timestamp": "2026-12-16T18:50:31.707Z"
+    },
+    {
+      "id": "act-1797447029721-94bc3e",
+      "username": "admin",
+      "displayName": "System Administrator",
+      "role": "admin",
+      "action": "Completed task: Marketing Clearance SLA Escalation Log (K8)",
+      "timestamp": "2026-12-16T18:50:29.721Z"
+    },
+    {
+      "id": "act-1797447028042-6c6a38",
+      "username": "admin",
+      "displayName": "System Administrator",
+      "role": "admin",
+      "action": "Completed task: User Access Compliance & Role Audit Review (K20)",
+      "timestamp": "2026-12-16T18:50:28.042Z"
+    },
+    {
+      "id": "act-1797447021572-864902",
+      "username": "admin",
+      "displayName": "System Administrator",
+      "role": "admin",
+      "action": "Completed task: Supplier Performance Scorecard Compilation (K14)",
+      "timestamp": "2026-12-16T18:50:21.572Z"
+    },
+    {
+      "id": "act-1797447017557-605328",
+      "username": "admin",
+      "displayName": "System Administrator",
+      "role": "admin",
+      "action": "Completed task: Finance LC Confirmation for ORD-08 (S-Kit & Condom)",
+      "timestamp": "2026-12-16T18:50:17.557Z"
+    },
+    {
+      "id": "act-1797447016425-3cfee6",
+      "username": "admin",
+      "displayName": "System Administrator",
+      "role": "admin",
+      "action": "Completed task: SAFE-T-KIT Branch Allocation Plan (Batch #SK-2409)",
+      "timestamp": "2026-12-16T18:50:16.425Z"
+    },
+    {
+      "id": "act-1797447015946-9ca53c",
+      "username": "admin",
+      "displayName": "System Administrator",
+      "role": "admin",
+      "action": "Completed task: MVA Flagged Batch Expiry FEFO Pull List",
+      "timestamp": "2026-12-16T18:50:15.946Z"
+    },
+    {
+      "id": "act-1797447005309-d97daa",
+      "username": "admin",
+      "displayName": "System Administrator",
+      "role": "admin",
+      "action": "Completed task: SAP B1 Uptime & POS Sync Reconciliation Log",
+      "timestamp": "2026-12-16T18:50:05.310Z"
+    },
+    {
+      "id": "act-1797447003656-bf94f6",
+      "username": "admin",
+      "displayName": "System Administrator",
+      "role": "admin",
+      "action": "Completed task: Djibouti–DKT Central WH Port Pipeline & LC Status Pack",
+      "timestamp": "2026-12-16T18:50:03.656Z"
+    },
+    {
+      "id": "act-1797447002997-dad590",
+      "username": "admin",
+      "displayName": "System Administrator",
+      "role": "admin",
+      "action": "Completed task: Fleet OTD & FEFO Expiry Alert Audit (21 Alerts)",
+      "timestamp": "2026-12-16T18:50:02.997Z"
+    },
+    {
+      "id": "act-1797447002993-43d5cd",
+      "username": "admin",
+      "displayName": "System Administrator",
+      "role": "admin",
+      "action": "Completed task: National & 8-Region Stock Status Reconciliation",
+      "timestamp": "2026-12-16T18:50:02.993Z"
+    },
+    {
+      "id": "act-1797446258778-1f2633",
+      "username": "admin",
+      "displayName": "System Administrator",
+      "role": "admin",
+      "action": "Updated IUCD Generic (Total MOS 550.65m · MEDIUM RISK)",
+      "timestamp": "2026-12-16T18:37:38.779Z"
+    },
+    {
+      "id": "act-1797446094786-b2566d",
+      "username": "admin",
+      "displayName": "System Administrator",
+      "role": "admin",
+      "action": "Loaded DKT Nov 2026 National Stock & Pipeline CSV (13 SKUs)",
+      "timestamp": "2026-12-16T18:34:54.786Z"
+    },
+    {
+      "id": "act-1797446092010-2a5b4f",
+      "username": "admin",
+      "displayName": "System Administrator",
+      "role": "admin",
+      "action": "Loaded DKT Nov 2026 National Stock & Pipeline CSV (13 SKUs)",
+      "timestamp": "2026-12-16T18:34:52.011Z"
+    },
+    {
+      "id": "act-1797443544173-cc228c",
+      "username": "admin",
+      "displayName": "System Administrator",
+      "role": "admin",
+      "action": "Reopened task: SAP B1 Uptime & POS Sync Reconciliation Log",
+      "timestamp": "2026-12-16T17:52:24.173Z"
+    },
+    {
+      "id": "act-1797443543181-27d876",
+      "username": "admin",
+      "displayName": "System Administrator",
+      "role": "admin",
+      "action": "Reopened task: Djibouti–DKT Central WH Port Pipeline & LC Status Pack",
+      "timestamp": "2026-12-16T17:52:23.181Z"
+    },
+    {
+      "id": "act-1797443542102-ab4361",
+      "username": "admin",
+      "displayName": "System Administrator",
+      "role": "admin",
+      "action": "Reopened task: Fleet OTD & FEFO Expiry Alert Audit (21 Alerts)",
+      "timestamp": "2026-12-16T17:52:22.102Z"
+    },
+    {
+      "id": "act-1797443541740-3b0812",
+      "username": "admin",
+      "displayName": "System Administrator",
+      "role": "admin",
+      "action": "Reopened task: National & 8-Region Stock Status Reconciliation",
+      "timestamp": "2026-12-16T17:52:21.740Z"
+    }
+  ]
+}

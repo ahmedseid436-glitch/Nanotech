@@ -3,11 +3,12 @@ import {
   CheckCircle2,
   Download,
   FileSpreadsheet,
+  ShieldAlert,
   Truck,
   Upload,
   X,
 } from 'lucide-react';
-import type { ProcurementOrder, StockSku } from '../types/dashboard';
+import type { MonthlyRiskOverride, ProcurementOrder, StockSku } from '../types/dashboard';
 import {
   exportPipelineShipmentsCsv,
   exportPipelineTemplateCsv,
@@ -16,8 +17,14 @@ import {
   parsePipelineShipmentsCsv,
   parseWeeklyStockCsv,
 } from '../utils/inventoryDataIo';
+import {
+  buildMonthlyRiskRows,
+  exportMonthlyRiskCsv,
+  exportMonthlyRiskTemplateCsv,
+  parseMonthlyRiskCsv,
+} from '../utils/monthlyRisk';
 
-export type ImportExportTab = 'stock' | 'pipeline';
+export type ImportExportTab = 'stock' | 'pipeline' | 'monthly_risk';
 
 interface InventoryImportExportModalProps {
   open: boolean;
@@ -25,11 +32,17 @@ interface InventoryImportExportModalProps {
   allowedTabs?: ImportExportTab[];
   skus: StockSku[];
   orders: ProcurementOrder[];
+  monthlyRiskOverrides?: Record<string, MonthlyRiskOverride>;
   onClose: () => void;
   onApplyStockImport: (nextSkus: StockSku[], summaryLabel: string) => void;
   onApplyPipelineImport: (
     nextOrders: ProcurementOrder[],
     nextSkus: StockSku[],
+    summaryLabel: string
+  ) => void;
+  onApplyMonthlyRiskImport?: (
+    nextSkus: StockSku[],
+    nextOverrides: Record<string, MonthlyRiskOverride>,
     summaryLabel: string
   ) => void;
 }
@@ -47,12 +60,14 @@ function triggerCsvDownload(csvContent: string, fileName: string) {
 export function InventoryImportExportModal({
   open,
   initialTab = 'stock',
-  allowedTabs = ['stock', 'pipeline'],
+  allowedTabs = ['stock', 'pipeline', 'monthly_risk'],
   skus,
   orders,
+  monthlyRiskOverrides = {},
   onClose,
   onApplyStockImport,
   onApplyPipelineImport,
+  onApplyMonthlyRiskImport,
 }: InventoryImportExportModalProps) {
   const effectiveInitialTab = allowedTabs.includes(initialTab)
     ? initialTab
@@ -90,9 +105,19 @@ export function InventoryImportExportModal({
     return parsePipelineShipmentsCsv(csvText, orders, skus);
   }, [activeTab, csvText, orders, skus]);
 
+  const monthlyRiskPreview = useMemo(() => {
+    if (activeTab !== 'monthly_risk' || !csvText.trim()) return null;
+    return parseMonthlyRiskCsv(csvText, skus, monthlyRiskOverrides);
+  }, [activeTab, csvText, skus, monthlyRiskOverrides]);
+
   if (!open) return null;
 
-  const activePreview = activeTab === 'stock' ? stockPreview : pipelinePreview;
+  const activePreview =
+    activeTab === 'stock'
+      ? stockPreview
+      : activeTab === 'pipeline'
+      ? pipelinePreview
+      : monthlyRiskPreview;
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -117,15 +142,22 @@ export function InventoryImportExportModal({
   };
 
   const handleExportCurrent = () => {
+    const dateStamp = new Date().toISOString().slice(0, 10);
     if (activeTab === 'stock') {
       triggerCsvDownload(
         exportWeeklyStockCsv(skus),
-        `DKT_Ethiopia_Weekly_Stock_Status_${new Date().toISOString().slice(0, 10)}.csv`
+        `DKT_Ethiopia_Weekly_Stock_Status_${dateStamp}.csv`
       );
-    } else {
+    } else if (activeTab === 'pipeline') {
       triggerCsvDownload(
         exportPipelineShipmentsCsv(orders, skus),
-        `DKT_Ethiopia_Pipeline_Shipments_${new Date().toISOString().slice(0, 10)}.csv`
+        `DKT_Ethiopia_Pipeline_Shipments_${dateStamp}.csv`
+      );
+    } else {
+      const rows = buildMonthlyRiskRows(skus, monthlyRiskOverrides);
+      triggerCsvDownload(
+        exportMonthlyRiskCsv(rows),
+        `DKT_Monthly_Stock_Status_Risk_Mitigation_${dateStamp}.csv`
       );
     }
   };
@@ -136,10 +168,15 @@ export function InventoryImportExportModal({
         exportWeeklyStockTemplateCsv(skus),
         'DKT_Weekly_Stock_Status_Template.csv'
       );
-    } else {
+    } else if (activeTab === 'pipeline') {
       triggerCsvDownload(
         exportPipelineTemplateCsv(orders, skus),
         'DKT_Pipeline_Shipment_Template.csv'
+      );
+    } else {
+      triggerCsvDownload(
+        exportMonthlyRiskTemplateCsv(skus, monthlyRiskOverrides),
+        'DKT_Monthly_Stock_Risk_Template.csv'
       );
     }
   };
@@ -156,6 +193,20 @@ export function InventoryImportExportModal({
         ? `${sourceFileName} (${pipelinePreview.updatedCount} updated, ${pipelinePreview.addedCount} added)`
         : `Pipeline Shipment CSV (${pipelinePreview.updatedCount} updated, ${pipelinePreview.addedCount} added)`;
       onApplyPipelineImport(pipelinePreview.nextOrders, pipelinePreview.nextSkus, label);
+      onClose();
+    } else if (
+      activeTab === 'monthly_risk' &&
+      monthlyRiskPreview &&
+      monthlyRiskPreview.errors.length === 0
+    ) {
+      const label = sourceFileName
+        ? `${sourceFileName} (${monthlyRiskPreview.updatedCount} updated, ${monthlyRiskPreview.addedCount} added)`
+        : `Monthly Stock & Risk CSV (${monthlyRiskPreview.updatedCount} updated, ${monthlyRiskPreview.addedCount} added)`;
+      onApplyMonthlyRiskImport?.(
+        monthlyRiskPreview.nextSkus,
+        monthlyRiskPreview.nextOverrides,
+        label
+      );
       onClose();
     }
   };
@@ -180,7 +231,7 @@ export function InventoryImportExportModal({
               Procurement &amp; Logistics Data Exchange
             </p>
             <h2 id="inventory-io-modal-title" className="font-display text-lg font-bold text-slate-900 mt-0.5">
-              Import &amp; Export Weekly Stock and Pipeline Status
+              Import &amp; Export Inventory, Pipeline, and Monthly Risk CSV
             </h2>
           </div>
           <button
@@ -194,7 +245,7 @@ export function InventoryImportExportModal({
         </div>
 
         {/* Tab Selector */}
-        <div className="px-6 pt-4 border-b border-slate-200 bg-slate-50 flex items-center gap-2">
+        <div className="px-6 pt-4 border-b border-slate-200 bg-slate-50 flex items-center gap-2 overflow-x-auto">
           {allowedTabs.includes('stock') && (
             <button
               type="button"
@@ -233,6 +284,25 @@ export function InventoryImportExportModal({
               Pipeline Shipment Status ({orders.length} Orders)
             </button>
           )}
+          {allowedTabs.includes('monthly_risk') && (
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('monthly_risk');
+                setCsvText('');
+                setSourceFileName(null);
+                setFileError(null);
+              }}
+              className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                activeTab === 'monthly_risk'
+                  ? 'border-[#0E4D6B] text-[#0E4D6B] bg-white rounded-t-md'
+                  : 'border-transparent text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <ShieldAlert className="w-4 h-4" />
+              Monthly Stock &amp; Risk ({skus.length} SKUs)
+            </button>
+          )}
         </div>
 
         {/* Body */}
@@ -243,12 +313,16 @@ export function InventoryImportExportModal({
               <h3 className="text-xs font-bold text-slate-900">
                 {activeTab === 'stock'
                   ? 'Export Weekly Stock Status CSV'
-                  : 'Export Procurement Pipeline Shipments CSV'}
+                  : activeTab === 'pipeline'
+                  ? 'Export Procurement Pipeline Shipments CSV'
+                  : 'Export Monthly Stock & Risk Mitigation CSV'}
               </h3>
               <p className="text-xs text-slate-600 mt-0.5">
                 {activeTab === 'stock'
                   ? 'DKT Weekly Stock sheet format: S/N, Product, Unit, Adama, Addis Ababa, Bahir Dar, Dessie, Dire Dawa, Hawassa, Jimma, CWH, and Total (0 shown as -).'
-                  : 'DKT Pipeline sheet format: S/N, Order Code, Product, Unit, Quantity, Risk Tag, Origin, Current Status, Stage, Destination, EDD, USD value, and MOS Lift.'}
+                  : activeTab === 'pipeline'
+                  ? 'DKT Pipeline sheet format: S/N, Order Code, Product, Unit, Quantity, Risk Tag, Origin, Current Status, Stage, Destination, EDD, USD value, and MOS Lift.'
+                  : 'Standard Inventory + Policy Risk format: S/N, SKU ID, Product, Short Name, ABC Class, Unit, Linked Order Code, National SOH, Monthly AMC, Pipeline Units, Min MOS, Min/Max Qty, Current/Total MOS, Risk Classification, and Mitigation Plan.'}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -266,7 +340,7 @@ export function InventoryImportExportModal({
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0E4D6B] hover:bg-[#0A3A52] rounded-md whitespace-nowrap cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
-                Export All ({activeTab === 'stock' ? skus.length : orders.length})
+                Export All ({activeTab === 'pipeline' ? orders.length : skus.length})
               </button>
             </div>
           </div>
@@ -278,12 +352,16 @@ export function InventoryImportExportModal({
                 <h3 className="text-xs font-bold text-slate-900">
                   {activeTab === 'stock'
                     ? 'Import Weekly Stock Status from Procurement / Logistics CSV'
-                    : 'Import Pipeline Shipment Updates from Procurement Team CSV'}
+                    : activeTab === 'pipeline'
+                    ? 'Import Pipeline Shipment Updates from Procurement Team CSV'
+                    : 'Import Monthly Stock & Risk Plan CSV (Standard Inventory Schema)'}
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   {activeTab === 'stock'
                     ? 'Supports the DKT Weekly Stock Status export (banner rows, S/N, Product, Unit, 8 branches incl. CWH, Total, and "-" zeros) and matches existing items automatically.'
-                    : 'Supports DKT Pipeline Shipment sheets (S/N, Order Code, Product, Unit, Quantity, Stage, Current Status, EDD) and updates existing consignments automatically.'}
+                    : activeTab === 'pipeline'
+                    ? 'Supports DKT Pipeline Shipment sheets (S/N, Order Code, Product, Unit, Quantity, Stage, Current Status, EDD) and updates existing consignments automatically.'
+                    : 'Supports both Monthly Stock & Risk exports and standard Weekly Stock CSVs (updates or adds SKUs, recalculates Min–Max & Risk levels, and saves safety stock / mitigation overrides).'}
                 </p>
               </div>
               <div>
@@ -328,7 +406,9 @@ export function InventoryImportExportModal({
                 placeholder={
                   activeTab === 'stock'
                     ? 'Upload a .csv file above or paste CSV rows here (DKT Weekly Stock format: S/N, Product, Unit, Adama, Addis Ababa, Bahir Dar, Dessie, Dire Dawa, Hawassa, Jimma, CWH, Total)...'
-                    : 'Upload a .csv file above or paste CSV rows here (DKT Pipeline format: S/N, Order Code, Product, Unit, Quantity, Risk Tag, Origin, Current Status, Stage, Destination, EDD)...'
+                    : activeTab === 'pipeline'
+                    ? 'Upload a .csv file above or paste CSV rows here (DKT Pipeline format: S/N, Order Code, Product, Unit, Quantity, Risk Tag, Origin, Current Status, Stage, Destination, EDD)...'
+                    : 'Upload a .csv file above or paste CSV rows here (Standard Inventory + Risk format: SKU ID, Product, Short Name, ABC Class, Unit, National SOH, Monthly AMC, Pipeline Units, Min MOS (Safety), Risk Mitigation Plan, Mitigation Status)...'
                 }
                 className="w-full px-3 py-2.5 text-xs font-mono border border-slate-300 rounded-md bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0E4D6B]"
               />
@@ -354,9 +434,9 @@ export function InventoryImportExportModal({
                       </span>
                     </div>
                     <div className="max-h-44 overflow-y-auto divide-y divide-slate-100">
-                      {activePreview.previewRows.map((row) => (
+                      {activePreview.previewRows.map((row, idx) => (
                         <div
-                          key={`${row.action}-${row.key}`}
+                          key={`${row.action}-${row.key}-${idx}`}
                           className="px-4 py-2 flex items-center justify-between gap-3 text-xs"
                         >
                           <div className="min-w-0">
@@ -403,10 +483,17 @@ export function InventoryImportExportModal({
                 : 'bg-slate-300 cursor-not-allowed'
             }`}
           >
-            Apply {activeTab === 'stock' ? 'Weekly Stock' : 'Pipeline'} Import
+            Apply{' '}
+            {activeTab === 'stock'
+              ? 'Weekly Stock'
+              : activeTab === 'pipeline'
+              ? 'Pipeline'
+              : 'Monthly Stock & Risk'}{' '}
+            Import
           </button>
         </div>
       </div>
     </div>
   );
 }
+

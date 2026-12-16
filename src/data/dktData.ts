@@ -26,9 +26,9 @@ export const NOV_2026_PDF_KPIS: KpiRecord[] = [
     type: 'CORPORATE',
     name: 'A-Item Stock-out Days (EC, Condom & S-Kit)',
     frequency: 'Monthly',
-    baseline: '3.33%',
-    target: '0%',
-    actualRaw: '0%',
+    baseline: '5 Days',
+    target: '0 Days',
+    actualRaw: '0 Days',
     actualNumeric: 0,
     achievementPct: 100,
     trendDeltaPct: 12,
@@ -40,7 +40,7 @@ export const NOV_2026_PDF_KPIS: KpiRecord[] = [
     owner: 'Assefa Hagose',
     executiveAccountable: 'Head of Operations',
     remark:
-      'Function Managers must prepare data tracking platforms/sheets and attach source sheets upon reporting.',
+      'Met target measured in Days (≤0 Days). Automatically linked to National Stock & Pipeline DOS > 0d and 3 A-Item (EC, Condom & S-Kit) ≥6m coverage.',
   },
   {
     code: 'K2',
@@ -243,7 +243,7 @@ export const NOV_2026_PDF_KPIS: KpiRecord[] = [
     dataSource: 'Inventory Tracking Sheet',
     owner: 'Assefa Hagose',
     executiveAccountable: 'Head of Operations',
-    remark: 'Physical count matches SAP B1 stock ledger across Jacros Central WH.',
+    remark: 'Physical count matches SAP B1 stock ledger across DKT Central Warehouse.',
   },
   {
     code: 'K12',
@@ -463,7 +463,7 @@ MIS / IT,PROCESS,User Access Compliance,Monthly,TBDQ1,100%,95%,MIS System and Su
 
 /**
  * National Stock Status & Incoming Pipeline (PDF Pages 1, 5, 6, 7)
- * Exact National MOS, Pipeline MOS additions, Total MOS, and 8-Region (+Jacros) SOH notes.
+ * Exact National MOS, Pipeline MOS additions, Total MOS, and 8-Region (+DKT Central Warehouse) SOH notes.
  */
 export const INITIAL_STOCK_SKUS: StockSku[] = [
   {
@@ -484,7 +484,7 @@ export const INITIAL_STOCK_SKUS: StockSku[] = [
     actionNote:
       'Prioritize customs release at port; Adama, Dire Dawa & Hawassa currently stocked out (0 units).',
     regions: [
-      { branch: 'Jacros Central WH', sohUnits: 12200, monthlyDemand: 29000, mos: 0.42, status: 'Critical' },
+      { branch: 'DKT Central Warehouse', sohUnits: 12200, monthlyDemand: 29000, mos: 0.42, status: 'Critical' },
       { branch: 'Addis Ababa', sohUnits: 8944, monthlyDemand: 22000, mos: 0.41, status: 'Critical' },
       { branch: 'Adama', sohUnits: 0, monthlyDemand: 14800, mos: 0, status: 'Stockout' },
       { branch: 'Dire Dawa', sohUnits: 0, monthlyDemand: 11200, mos: 0, status: 'Stockout' },
@@ -511,9 +511,9 @@ export const INITIAL_STOCK_SKUS: StockSku[] = [
     riskLevel: 'High Risk',
     expiryAlertsCount: 3,
     actionNote:
-      'Expedite port customs clearance & transport to Jacros; 7 regional branches at 0 SOH (relieves 60 DOS).',
+      'Expedite port customs clearance & transport to DKT Central Warehouse; 7 regional branches at 0 SOH (relieves 60 DOS).',
     regions: [
-      { branch: 'Jacros Central WH', sohUnits: 218000, monthlyDemand: 112000, mos: 1.95, status: 'Critical' },
+      { branch: 'DKT Central Warehouse', sohUnits: 218000, monthlyDemand: 112000, mos: 1.95, status: 'Critical' },
       { branch: 'Addis Ababa', sohUnits: 76667, monthlyDemand: 95000, mos: 0.81, status: 'Critical' },
       { branch: 'Adama', sohUnits: 0, monthlyDemand: 48000, mos: 0, status: 'Stockout' },
       { branch: 'Dire Dawa', sohUnits: 0, monthlyDemand: 36000, mos: 0, status: 'Stockout' },
@@ -541,7 +541,7 @@ export const INITIAL_STOCK_SKUS: StockSku[] = [
     actionNote:
       'Zero active incoming pipeline; urgent SMT requisition & donor/supplier allocation needed immediately.',
     regions: [
-      { branch: 'Jacros Central WH', sohUnits: 7000, monthlyDemand: 5200, mos: 1.35, status: 'Critical' },
+      { branch: 'DKT Central Warehouse', sohUnits: 7000, monthlyDemand: 5200, mos: 1.35, status: 'Critical' },
       { branch: 'Addis Ababa', sohUnits: 3200, monthlyDemand: 3400, mos: 0.94, status: 'Critical' },
       { branch: 'Adama', sohUnits: 1500, monthlyDemand: 2100, mos: 0.71, status: 'Critical' },
       { branch: 'Dire Dawa', sohUnits: 900, monthlyDemand: 1400, mos: 0.64, status: 'Critical' },
@@ -568,9 +568,9 @@ export const INITIAL_STOCK_SKUS: StockSku[] = [
     riskLevel: 'High Risk',
     expiryAlertsCount: 4,
     actionNote:
-      'Complete Jacros receiving (EDD 22-Nov-26) & allocate immediately to Dire Dawa / Bahir Dar (0 stock).',
+      'Complete DKT Central Warehouse receiving (EDD 22-Nov-26) & allocate immediately to Dire Dawa / Bahir Dar (0 stock).',
     regions: [
-      { branch: 'Jacros Central WH', sohUnits: 318000, monthlyDemand: 96000, mos: 3.31, status: 'Watch' },
+      { branch: 'DKT Central Warehouse', sohUnits: 318000, monthlyDemand: 96000, mos: 3.31, status: 'Watch' },
       { branch: 'Addis Ababa', sohUnits: 148030, monthlyDemand: 76000, mos: 1.95, status: 'Critical' },
       { branch: 'Adama', sohUnits: 69000, monthlyDemand: 42000, mos: 1.64, status: 'Critical' },
       { branch: 'Dire Dawa', sohUnits: 0, monthlyDemand: 32000, mos: 0, status: 'Stockout' },
@@ -597,9 +597,9 @@ export const INITIAL_STOCK_SKUS: StockSku[] = [
     riskLevel: 'Watch',
     expiryAlertsCount: 2,
     actionNote:
-      'Post GRN into SAP B1 upon Jacros gate receipt to restore regional Min–Max balance.',
+      'Post GRN into SAP B1 upon DKT Central Warehouse gate receipt to restore regional Min–Max balance.',
     regions: [
-      { branch: 'Jacros Central WH', sohUnits: 29200, monthlyDemand: 7400, mos: 3.95, status: 'Watch' },
+      { branch: 'DKT Central Warehouse', sohUnits: 29200, monthlyDemand: 7400, mos: 3.95, status: 'Watch' },
       { branch: 'Addis Ababa', sohUnits: 12800, monthlyDemand: 5200, mos: 2.46, status: 'Watch' },
       { branch: 'Adama', sohUnits: 5400, monthlyDemand: 2600, mos: 2.08, status: 'Watch' },
       { branch: 'Dire Dawa', sohUnits: 3800, monthlyDemand: 1975, mos: 1.92, status: 'Critical' },
@@ -627,9 +627,9 @@ export const INITIAL_STOCK_SKUS: StockSku[] = [
     expiryAlertsCount: 5,
     flaggedBatch: 'Batch #SK-2409 (FEFO Split Required)',
     actionNote:
-      '0 Branch SOH (all held at Jacros Central WH); prepare FEFO split once Batch #SK-2409 moves.',
+      '0 Branch SOH (all held at DKT Central Warehouse); prepare FEFO split once Batch #SK-2409 moves.',
     regions: [
-      { branch: 'Jacros Central WH', sohUnits: 160793, monthlyDemand: 10328, mos: 15.57, status: 'Overstock' },
+      { branch: 'DKT Central Warehouse', sohUnits: 160793, monthlyDemand: 10328, mos: 15.57, status: 'Overstock' },
       { branch: 'Addis Ababa', sohUnits: 0, monthlyDemand: 6400, mos: 0, status: 'Stockout' },
       { branch: 'Adama', sohUnits: 0, monthlyDemand: 3200, mos: 0, status: 'Stockout' },
       { branch: 'Dire Dawa', sohUnits: 0, monthlyDemand: 2200, mos: 0, status: 'Stockout' },
@@ -658,7 +658,7 @@ export const INITIAL_STOCK_SKUS: StockSku[] = [
     actionNote:
       '11,059,200 pcs PO issued (EDD Early March 2027) replenishes 7.64 MOS base buffer against K4 90-day target.',
     regions: [
-      { branch: 'Jacros Central WH', sohUnits: 7720000, monthlyDemand: 650000, mos: 11.88, status: 'Healthy' },
+      { branch: 'DKT Central Warehouse', sohUnits: 7720000, monthlyDemand: 650000, mos: 11.88, status: 'Healthy' },
       { branch: 'Addis Ababa', sohUnits: 3420000, monthlyDemand: 480000, mos: 7.13, status: 'Healthy' },
       { branch: 'Adama', sohUnits: 1450000, monthlyDemand: 240000, mos: 6.04, status: 'Healthy' },
       { branch: 'Dire Dawa', sohUnits: 980000, monthlyDemand: 175000, mos: 5.6, status: 'Healthy' },
@@ -687,7 +687,7 @@ export const INITIAL_STOCK_SKUS: StockSku[] = [
     actionNote:
       'Exceeds 12-month policy max band; prioritize demand activation and regional redistribution.',
     regions: [
-      { branch: 'Jacros Central WH', sohUnits: 128750, monthlyDemand: 6000, mos: 21.46, status: 'Overstock' },
+      { branch: 'DKT Central Warehouse', sohUnits: 128750, monthlyDemand: 6000, mos: 21.46, status: 'Overstock' },
       { branch: 'Addis Ababa', sohUnits: 42000, monthlyDemand: 3900, mos: 10.77, status: 'Healthy' },
       { branch: 'Adama', sohUnits: 19500, monthlyDemand: 2100, mos: 9.29, status: 'Healthy' },
       { branch: 'Dire Dawa', sohUnits: 13200, monthlyDemand: 1500, mos: 8.8, status: 'Healthy' },
@@ -713,14 +713,14 @@ export const INITIAL_PROCUREMENT_ORDERS: ProcurementOrder[] = [
     quantityUnits: 1500000,
     riskTag: 'HIGH RISK',
     origin: 'Senador (Foreign Supplier)',
-    currentStatus: 'Arriving to Jacros',
-    destination: 'Jacros Central WH & 8 Branches',
+    currentStatus: 'Arriving to DKT Central Warehouse',
+    destination: 'DKT Central Warehouse & 8 Branches',
     stageIndex: 4,
     edd: '22-Nov-26',
     mosImpactLabel: '+4.02 MOS (1.86 → 5.88 mo)',
     mosDelta: 4.02,
     actionGuidance:
-      'Complete Jacros receiving & allocate immediately to Dire Dawa / Bahir Dar (0 stock).',
+      'Complete DKT Central Warehouse receiving & allocate immediately to Dire Dawa / Bahir Dar (0 stock).',
     estimatedValueUsd: 420000,
   },
   {
@@ -732,14 +732,14 @@ export const INITIAL_PROCUREMENT_ORDERS: ProcurementOrder[] = [
     quantityUnits: 115000,
     riskTag: 'LOW RISK',
     origin: 'Foreign Manufacturer',
-    currentStatus: 'Arriving to Jacros',
-    destination: 'Jacros Central WH & Regions',
+    currentStatus: 'Arriving to DKT Central Warehouse',
+    destination: 'DKT Central Warehouse & Regions',
     stageIndex: 4,
     edd: '22-Nov-26',
     mosImpactLabel: '+4.55 MOS (2.65 → 7.20 mo)',
     mosDelta: 4.55,
     actionGuidance:
-      'Post GRN into SAP B1 upon Jacros gate receipt to restore regional Min–Max balance.',
+      'Post GRN into SAP B1 upon DKT Central Warehouse gate receipt to restore regional Min–Max balance.',
     estimatedValueUsd: 165000,
   },
   {
@@ -752,13 +752,13 @@ export const INITIAL_PROCUREMENT_ORDERS: ProcurementOrder[] = [
     riskTag: 'LOW RISK',
     origin: 'International Supplier',
     currentStatus: 'Goods Arrived at Port',
-    destination: 'Jacros Central WH (Relieves 60 DOS)',
+    destination: 'DKT Central Warehouse (Relieves 60 DOS)',
     stageIndex: 3,
     edd: '25-Nov-26 Port',
     mosImpactLabel: '+6.00 MOS (0.68 → 6.68 mo)',
     mosDelta: 6.0,
     actionGuidance:
-      'Expedite port customs clearance & transport to Jacros; 6 regional branches at 0 SOH.',
+      'Expedite port customs clearance & transport to DKT Central Warehouse; 6 regional branches at 0 SOH.',
     estimatedValueUsd: 540000,
   },
   {
@@ -771,7 +771,7 @@ export const INITIAL_PROCUREMENT_ORDERS: ProcurementOrder[] = [
     riskTag: 'LOW RISK',
     origin: 'Foreign Supplier',
     currentStatus: 'Goods Arrived at Port',
-    destination: 'Jacros Central WH & Regional Hubs',
+    destination: 'DKT Central Warehouse & Regional Hubs',
     stageIndex: 3,
     edd: '30-Nov-26 Port',
     mosImpactLabel: '+10.36 MOS (0.28 → 10.63 mo)',
@@ -790,7 +790,7 @@ export const INITIAL_PROCUREMENT_ORDERS: ProcurementOrder[] = [
     riskTag: 'WATCH',
     origin: 'International Port / Transit',
     currentStatus: 'In Transit / Pre-Port Clearance',
-    destination: 'Djibouti Port → Jacros Central WH',
+    destination: 'Djibouti Port → DKT Central Warehouse',
     stageIndex: 2,
     edd: '14-Feb-2027',
     mosImpactLabel: 'Sustains FY26 65% Delivered ($2.73M)',
@@ -809,7 +809,7 @@ export const INITIAL_PROCUREMENT_ORDERS: ProcurementOrder[] = [
     riskTag: 'LOW RISK',
     origin: 'Supplier PO Issued',
     currentStatus: 'PO Issued · Pre-Shipment',
-    destination: 'Jacros Central WH (0 Branch SOH)',
+    destination: 'DKT Central Warehouse (0 Branch SOH)',
     stageIndex: 1,
     edd: 'December End',
     mosImpactLabel: '+5.17 MOS (5.10 → 10.27 mo)',
@@ -828,7 +828,7 @@ export const INITIAL_PROCUREMENT_ORDERS: ProcurementOrder[] = [
     riskTag: 'LOW RISK',
     origin: 'Supplier PO Issued',
     currentStatus: 'PO Issued · Scheduled Production',
-    destination: 'Jacros Central WH & National Hubs',
+    destination: 'DKT Central Warehouse & National Hubs',
     stageIndex: 1,
     edd: 'Early March 2027',
     mosImpactLabel: 'Replenishes 7.64 MOS base buffer',
@@ -887,17 +887,17 @@ export const PIPELINE_CALENDAR_MILESTONES: PipelineMilestone[] = [
   {
     id: 'm1',
     dateLabel: '22–25 Nov 2026',
-    title: 'Port & Jacros Gate Receipts',
-    category: 'Port & Jacros',
+    title: 'Port & DKT Central Warehouse Gate Receipts',
+    category: 'Port & DKT Central WH',
     severity: 'critical',
-    summary: 'CHOICE Oc Pills (1.5M) & I-plan (115k) arriving at Jacros; Mela-One (2.6M) at port.',
+    summary: 'CHOICE Oc Pills (1.5M) & I-plan (115k) arriving at DKT Central Warehouse; Mela-One (2.6M) at port.',
     actionImpact: 'Post SAP B1 GRN immediately and dispatch emergency allocation to Dire Dawa & Bahir Dar.',
   },
   {
     id: 'm2',
     dateLabel: '30 Nov – 01 Dec 2026',
     title: 'ORS Release & Monthly SMT Report',
-    category: 'Port & Jacros',
+    category: 'Port & DKT Central WH',
     severity: 'watch',
     summary: 'LEMLEM ORS ORANGE (1.24M sachets) customs release; Nov/Jan KPI baseline compilation.',
     actionImpact: 'Clears 0-SOH stockouts in Adama, Dire Dawa, and Hawassa (+10.35 MOS lift).',
@@ -974,7 +974,7 @@ export const INITIAL_ROUTINE_TASKS: RoutineTaskRecord[] = [
   },
   {
     id: 'rt-m3',
-    title: 'Djibouti–Jacros Port Pipeline & LC Status Pack',
+    title: 'Djibouti–DKT Central WH Port Pipeline & LC Status Pack',
     department: 'PROCUREMENT',
     owner: 'Bemnet Abebe',
     cadence: 'Monthly',
@@ -995,7 +995,7 @@ export const INITIAL_ROUTINE_TASKS: RoutineTaskRecord[] = [
   // Daily Routine Runs (4/13 completed per PDF Page 1)
   {
     id: 'rt-d1',
-    title: 'Jacros Central WH Gate Receipt & GRN Posting',
+    title: 'DKT Central Warehouse Gate Receipt & GRN Posting',
     department: 'LOGISTICS & INVENTORY',
     owner: 'Assefa Hagose',
     cadence: 'Daily',
@@ -1132,12 +1132,11 @@ export const INITIAL_SMT_REVIEWS: SmtReviewRecord[] = [
     chair: 'Head of Operations',
     status: 'Action Required',
     summary:
-      'Jan 2027 Q1 Operations Review (10 Corporate KPIs): 1 On Track (K1 A-Item Stock-out Days 0%), 3 Watch (K2 Forecast Accuracy 67%, K3 On-Time Delivery 90%, K5 Logistics Cost Ratio 5.50%), and 6 At Risk (K4 Foreign Lead Time 104 Days, K6 Valid Registrations 85%, K7 GDP/CAPA/SOP 74%, K8 Marketing Clearance 60 Days, K9 SAP Uptime 80% CSV / 70% Baseline, K10 POS-SAP Sync 85%).',
+      'Jan 2027 Q1 Operations Review (10 Corporate KPIs): 1 On Track (K1 A-Item Stock-out Days 0 Days), 3 Watch (K2 Forecast Accuracy 67%, K3 On-Time Delivery 90%, K5 Logistics Cost Ratio 5.50%), and 6 At Risk (K4 Foreign Lead Time 104 Days, K6 Valid Registrations 85%, K7 GDP/CAPA/SOP 74%, K8 Marketing Clearance 60 Days, K9 SAP Uptime 80% CSV / 70% Baseline, K10 POS-SAP Sync 85%).',
     decisions: [
-      'Function Managers must prepare standardized data tracking platforms/sheets and attach authoritative source sheets upon monthly reporting.',
-      'Escalate Regulatory KPIs (K6–K8) with EFDA renewal timeline and accelerate MIS SAP B1 Phase 4 / POS stabilization (K9–K10) by 31 Mar 2027.',
-      'Complete overdue process KPI reporting for Supplier Evaluation (K14), Import Permit Acquisition (K16), and CAPA Implementation Rate (K17).',
-      'Expedite customs clearance for ORD-03 (Mela-One) & ORD-04 (LEMLEM ORS) and confirm Finance LC for ORD-08 (S-Kit 120k + Condom 4.5M).',
+      'Maintain automated stock-out day tracking in Days (≤0 Days target) directly from National Stock & Pipeline DOS > 0d.',
+      'Target 55%+ composite recovery across Procurement (K4) and Regulatory (K6–K8) before Q2 2027.',
+      'Execute 30-day Customs & Logistics War Room for LEMLEM ORS, Mela-One & CHOICE.',
     ],
     recordedBy: 'Ahmed Seid · Live KPI CSV & PDF Baseline',
     recordedDate: '2027-01-15',
@@ -1148,7 +1147,7 @@ export const INITIAL_SMT_REVIEWS: SmtReviewRecord[] = [
     chair: 'Head of Operations',
     status: 'Action Required',
     summary:
-      'Nov 2026 KPI Test Scorecard (10 Corporate KPIs, 83.5% mean): 1 On Track (K1 0%), 3 Watch (K2 67%, K3 90%, K5 5.50%), and 6 At Risk (K4 104 Days, K6 85%, K7 74%, K8 60 Days, K9 70%, K10 85%).',
+      'Nov 2026 KPI Test Scorecard (10 Corporate KPIs, 83.5% mean): 1 On Track (K1 0 Days), 3 Watch (K2 67%, K3 90%, K5 5.50%), and 6 At Risk (K4 104 Days, K6 85%, K7 74%, K8 60 Days, K9 70%, K10 85%).',
     decisions: [
       'Function Managers must prepare data tracking platforms/sheets and attach source sheets upon reporting.',
       'Escalate Regulatory KPIs (K6–K8) & MIS SAP B1/POS stabilization (K9–K10).',
@@ -1167,23 +1166,26 @@ export const KPI_FORMULA_SPECS: KpiFormulaSpec[] = [
     code: 'K1',
     title: 'A-Item Stock-out Days (EC, Condom & S-Kit)',
     department: 'LOGISTICS & INVENTORY',
-    slaLabel: '0%',
-    formulaLeft: 'Stock-out % =',
-    numeratorLabel: 'Total A-Item Stock-out Days',
-    denominatorLabel: 'Total A-Item Exposure Days',
-    multiplierText: '× 100',
-    achievementRuleText: 'Achievement % = Actual 0% → 100%; else max(0, 100 − (Actual % × 10.48))',
-    thresholdRuleText: 'On Track: 0% (100% Ach) · Watch: 0.1%–4.9% · At Risk: ≥5% · Baseline: 3.33%',
-    sourceSystem: 'Stock Monitoring and Pipeline Tracking',
+    slaLabel: '0 Days',
+    formulaLeft: 'Stock-out Days =',
+    numeratorLabel: 'EC (DOS > 0d) + Condom (DOS > 0d) + S-Kit (DOS > 0d)',
+    denominatorLabel: 'Target Evaluation Unit (Days · Met if ≤ 0 Days)',
+    multiplierText: '',
+    achievementRuleText:
+      'Met Target (100%): Actual Days ≤ Target Days (0 Days) · 1–5 Days → Watch · >5 Days → At Risk',
+    thresholdRuleText:
+      'On Track: 0 Days · Watch: 1–5 Days · At Risk: >5 Days · 3 A-Item ≥6m Rule: (EC + Condom + S-Kit) / 3 × 100',
+    sourceSystem: 'National Stock Status & Pipeline Monitoring Tool (DOS > 0d)',
     methodologyScope:
-      'Monthly corporate KPI (Owner: Assefa Hagose). Covers A-Class SKUs (EC, Condom, S-Kit); attach source sheet upon reporting.',
-    baselineText: 'Jan 27 Baseline: 0% (100%)',
+      'Monthly corporate KPI (Owner: Assefa Hagose). Auto-calculates A-Item stock-out days from National Stock & Pipeline DOS > 0d across EC, Condom & S-Kit, paired with the 3 A-Item ≥6-month coverage rule.',
+    baselineText: 'Target: 0 Days (Met by Days, not %)',
     direction: 'lower_better',
     targetValue: 0,
-    unitSuffix: '%',
+    unitSuffix: 'Days',
     inputs: [
-      { key: 'num', label: 'A-Item Stock-out Days', defaultValue: 0, min: 0, max: 100, step: 1, unit: 'Days' },
-      { key: 'den', label: 'Total A-Item Exposure Days', defaultValue: 100, min: 1, max: 365, step: 1, unit: 'Days' },
+      { key: 'ecDos', label: 'EC Stock-out Days (DOS > 0d)', defaultValue: 0, min: 0, max: 155, step: 1, unit: 'Days' },
+      { key: 'condomDos', label: 'Condom Stock-out Days (DOS > 0d)', defaultValue: 0, min: 0, max: 155, step: 1, unit: 'Days' },
+      { key: 'skitDos', label: 'S-Kit Stock-out Days (DOS > 0d)', defaultValue: 0, min: 0, max: 155, step: 1, unit: 'Days' },
     ],
   },
   {
@@ -1222,14 +1224,14 @@ export const KPI_FORMULA_SPECS: KpiFormulaSpec[] = [
     thresholdRuleText: 'On Track: ≥95% · Watch: 88%–94.9% · At Risk: <88% · Baseline: 95%',
     sourceSystem: 'Logistics & Fleet Mgt Tracking Sheet',
     methodologyScope:
-      'Monthly corporate KPI (Owner: Assefa Hagose). Tracks Jacros-to-branch and distributor deliveries.',
+      'Monthly corporate KPI (Owner: Assefa Hagose). Calculated monthly across DKT Central Warehouse-to-branch and distributor deliveries.',
     baselineText: 'Jan 27 Baseline: 90% (95% Ach)',
     direction: 'higher_better',
     targetValue: 95,
     unitSuffix: '%',
     inputs: [
-      { key: 'num', label: 'On-Time Deliveries', defaultValue: 90, min: 0, max: 200, step: 1, unit: 'Orders' },
-      { key: 'den', label: 'Total Scheduled Deliveries', defaultValue: 100, min: 1, max: 200, step: 1, unit: 'Orders' },
+      { key: 'num', label: 'Monthly On-Time Deliveries', defaultValue: 90, min: 0, max: 200, step: 1, unit: 'Orders' },
+      { key: 'den', label: 'Total Monthly Scheduled Deliveries', defaultValue: 100, min: 1, max: 200, step: 1, unit: 'Orders' },
     ],
   },
   {
@@ -1238,13 +1240,13 @@ export const KPI_FORMULA_SPECS: KpiFormulaSpec[] = [
     department: 'PROCUREMENT',
     slaLabel: '≤90 Days',
     formulaLeft: 'Avg Lead Time =',
-    numeratorLabel: 'Sum of Foreign Order Cycle Days (PO to Jacros GRN)',
+    numeratorLabel: 'Sum of Foreign Order Cycle Days (PR to DKT Central WH Delivery)',
     denominatorLabel: 'Total Completed Foreign Orders',
     achievementRuleText: 'Achievement % = Actual ≤ 90d → 100%; else round((90 ÷ Actual Days) × 100)',
     thresholdRuleText: 'On Track: ≤90 Days · Watch: 91–99 Days · At Risk: ≥100 Days · Baseline: >120 Days',
     sourceSystem: 'Stock Monitoring and Pipeline Tracking',
     methodologyScope:
-      'Quarterly corporate KPI (Owner: Bemnet Abebe). Measures PO issuance through Djibouti port clearance to Jacros WH.',
+      'Quarterly corporate KPI (Owner: Bemnet Abebe). Measures PR issuance through Djibouti port clearance to DKT Central Warehouse.',
     baselineText: 'Jan 27 Baseline: 104 Days (87% Ach)',
     direction: 'lower_better',
     targetValue: 90,
@@ -1313,7 +1315,7 @@ export const KPI_FORMULA_SPECS: KpiFormulaSpec[] = [
     thresholdRuleText: 'On Track: ≥95% · Watch: 85%–94.9% · At Risk: <85% · Target: ≥95% / ≥90% / 100%',
     sourceSystem: 'Regulatory Affairs Tracking',
     methodologyScope:
-      'Monthly corporate KPI (Owner: Mintesinote Nida). Audits Jacros & regional warehouse GDP cold-chain and SOP adherence.',
+      'Monthly corporate KPI (Owner: Mintesinote Nida). Audits DKT Central Warehouse & regional warehouse GDP cold-chain and SOP adherence.',
     baselineText: 'Jan 27 Baseline: 74% (78% Ach)',
     direction: 'higher_better',
     targetValue: 95,
@@ -1358,7 +1360,7 @@ export const KPI_FORMULA_SPECS: KpiFormulaSpec[] = [
     thresholdRuleText: 'On Track: ≥99% · Watch: 92%–98.9% · At Risk: <92% · Baseline: 65%',
     sourceSystem: 'SAP B1 Upgraded Tracker',
     methodologyScope:
-      'Monthly corporate KPI (Owner: Ahmed Seid). Tracks production ERP availability across HQ and Jacros WH.',
+      'Monthly corporate KPI (Owner: Ahmed Seid). Tracks production ERP availability across HQ and DKT Central Warehouse.',
     baselineText: 'Jan 27 CSV: 80% (81% Ach) · Nov Baseline: 70% (71%)',
     direction: 'higher_better',
     targetValue: 99,
@@ -1574,7 +1576,7 @@ export const INITIAL_SMT_ROSTER: SmtRosterMember[] = [
   },
   {
     id: 'smt-ops',
-    name: 'Head of Operations',
+    name: 'Head of Operations (Assaye)',
     title: 'Head of Operations',
     username: 'ops',
     email: '',
@@ -1582,7 +1584,7 @@ export const INITIAL_SMT_ROSTER: SmtRosterMember[] = [
     priority: 'Standard Rollout',
     accessGranted: true,
     orientationStatus: 'Not Started',
-    notes: 'Validates YTD 2026 operational KPIs and source verifications within 48h.',
+    notes: 'Operation Head (Assaye): validates YTD 2026 operational KPIs and presents SMT Boardroom Deck.',
   },
   {
     id: 'smt-sales',
@@ -1594,7 +1596,7 @@ export const INITIAL_SMT_ROSTER: SmtRosterMember[] = [
     priority: 'Standard Rollout',
     accessGranted: true,
     orientationStatus: 'Not Started',
-    notes: 'Department SMT: Weekly Stock Status and Pipeline Shipment Status only.',
+    notes: 'Department SMT: Monthly Stock Status and Pipeline Shipment Status only.',
   },
   {
     id: 'smt-marketing',
@@ -1606,7 +1608,7 @@ export const INITIAL_SMT_ROSTER: SmtRosterMember[] = [
     priority: 'Standard Rollout',
     accessGranted: true,
     orientationStatus: 'Not Started',
-    notes: 'Department SMT: Weekly Stock Status and Pipeline Shipment Status only.',
+    notes: 'Department SMT: Monthly Stock Status and Pipeline Shipment Status only.',
   },
   {
     id: 'smt-programs',
@@ -1618,19 +1620,7 @@ export const INITIAL_SMT_ROSTER: SmtRosterMember[] = [
     priority: 'Standard Rollout',
     accessGranted: true,
     orientationStatus: 'Not Started',
-    notes: 'Department SMT: Weekly Stock Status and Pipeline Shipment Status only.',
-  },
-  {
-    id: 'smt-hcm',
-    name: 'Head of HCM',
-    title: 'Head of Human Capital Management',
-    username: 'hcm',
-    email: '',
-    assignedRole: 'smt_department',
-    priority: 'Standard Rollout',
-    accessGranted: true,
-    orientationStatus: 'Not Started',
-    notes: 'Department SMT: Weekly Stock Status and Pipeline Shipment Status only.',
+    notes: 'Department SMT: Monthly Stock Status and Pipeline Shipment Status only.',
   },
 ];
 

@@ -3,6 +3,12 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
+import {
+  INITIAL_NATIONAL_MONITORING_ROWS,
+  deriveSkusAndOrdersFromMonitoring,
+  recomputeMonitoringRow,
+} from './src/utils/nationalMonitoring';
+import type { NationalMonitoringRow } from './src/types/dashboard';
 
 type AppRoleId =
   | 'admin'
@@ -78,6 +84,7 @@ interface WorkspaceActivityEntry {
 }
 
 interface SharedWorkspaceSnapshot {
+  serverBootId?: string;
   version: number;
   datasetPeriod: 'ytd2026_live' | 'jan2027_csv' | 'nov2026_pdf';
   liveCsvKpis: unknown[] | null;
@@ -87,6 +94,7 @@ interface SharedWorkspaceSnapshot {
   scenarioOverrides: Record<string, string>;
   skus: unknown[];
   orders: unknown[];
+  monitoringRows?: NationalMonitoringRow[];
   inventoryMeta: {
     hasLiveEdits: boolean;
     importStatusLabel: string | null;
@@ -103,6 +111,7 @@ interface SharedWorkspaceSnapshot {
     recordedDate: string;
   }>;
   monthlySpend: unknown[];
+  monthlyRiskOverrides?: Record<string, Record<string, unknown>>;
   thresholdConfig: {
     enabled: boolean;
     kpiCriticalPct: number;
@@ -262,7 +271,7 @@ const SEED_ROUTINE_TASKS: RoutineTaskRecord[] = [
   },
   {
     id: 'rt-m3',
-    title: 'Djibouti–Jacros Port Pipeline & LC Status Pack',
+    title: 'Djibouti–DKT Central WH Port Pipeline & LC Status Pack',
     department: 'PROCUREMENT',
     owner: 'Bemnet Abebe',
     cadence: 'Monthly',
@@ -282,7 +291,7 @@ const SEED_ROUTINE_TASKS: RoutineTaskRecord[] = [
   },
   {
     id: 'rt-d1',
-    title: 'Jacros Central WH Gate Receipt & GRN Posting',
+    title: 'DKT Central Warehouse Gate Receipt & GRN Posting',
     department: 'LOGISTICS & INVENTORY',
     owner: 'Assefa Hagose',
     cadence: 'Daily',
@@ -412,8 +421,15 @@ const SEED_ROUTINE_TASKS: RoutineTaskRecord[] = [
   },
 ];
 
+const SERVER_BOOT_ID = crypto.randomBytes(8).toString('hex');
+
 function createDefaultSharedWorkspace(): SharedWorkspaceSnapshot {
+  const initialMonitoringRows = INITIAL_NATIONAL_MONITORING_ROWS.map((r) =>
+    recomputeMonitoringRow(r)
+  );
+  const derived = deriveSkusAndOrdersFromMonitoring(initialMonitoringRows);
   return {
+    serverBootId: SERVER_BOOT_ID,
     version: 1,
     datasetPeriod: 'ytd2026_live',
     liveCsvKpis: null,
@@ -421,8 +437,9 @@ function createDefaultSharedWorkspace(): SharedWorkspaceSnapshot {
     approvalOverrides: {},
     kpiStatusOverrides: {},
     scenarioOverrides: {},
-    skus: [],
-    orders: [],
+    skus: derived.skus,
+    orders: derived.orders,
+    monitoringRows: initialMonitoringRows,
     inventoryMeta: {
       hasLiveEdits: false,
       importStatusLabel: null,
@@ -430,6 +447,7 @@ function createDefaultSharedWorkspace(): SharedWorkspaceSnapshot {
     tasks: SEED_ROUTINE_TASKS.map((t) => ({ ...t })),
     reviews: [],
     monthlySpend: [],
+    monthlyRiskOverrides: {},
     thresholdConfig: {
       enabled: true,
       kpiCriticalPct: 80,
@@ -453,15 +471,35 @@ function loadSharedWorkspaceFromDisk(): SharedWorkspaceSnapshot {
       const raw = fs.readFileSync(WORKSPACE_FILE_PATH, 'utf-8');
       const parsed = JSON.parse(raw) as Partial<SharedWorkspaceSnapshot>;
       const fallback = createDefaultSharedWorkspace();
+      const hasMonitoringRows =
+        Array.isArray(parsed.monitoringRows) && parsed.monitoringRows.length > 0;
+      const monitoringRows = hasMonitoringRows
+        ? parsed.monitoringRows!.map((r) => recomputeMonitoringRow(r))
+        : fallback.monitoringRows!;
+      const derivedFromSeed = !hasMonitoringRows
+        ? deriveSkusAndOrdersFromMonitoring(monitoringRows)
+        : null;
       return {
         ...fallback,
         ...parsed,
+        serverBootId: SERVER_BOOT_ID,
         version: typeof parsed.version === 'number' && parsed.version >= 1 ? parsed.version : 1,
         tasks: Array.isArray(parsed.tasks) && parsed.tasks.length > 0 ? parsed.tasks : fallback.tasks,
-        skus: Array.isArray(parsed.skus) ? parsed.skus : [],
-        orders: Array.isArray(parsed.orders) ? parsed.orders : [],
+        skus:
+          Array.isArray(parsed.skus) && parsed.skus.length > 0
+            ? parsed.skus
+            : derivedFromSeed?.skus ?? [],
+        orders:
+          Array.isArray(parsed.orders) && parsed.orders.length > 0
+            ? parsed.orders
+            : derivedFromSeed?.orders ?? [],
+        monitoringRows,
         reviews: Array.isArray(parsed.reviews) ? parsed.reviews : [],
         monthlySpend: Array.isArray(parsed.monthlySpend) ? parsed.monthlySpend : [],
+        monthlyRiskOverrides:
+          parsed.monthlyRiskOverrides && typeof parsed.monthlyRiskOverrides === 'object'
+            ? parsed.monthlyRiskOverrides
+            : {},
         activityFeed: Array.isArray(parsed.activityFeed) ? parsed.activityFeed.slice(0, 25) : [],
         approvalOverrides:
           parsed.approvalOverrides && typeof parsed.approvalOverrides === 'object'
@@ -510,7 +548,11 @@ function broadcastWorkspaceEvent(
   eventName: 'snapshot' | 'workspace_update',
   snapshot: SharedWorkspaceSnapshot
 ) {
-  const payload = `event: ${eventName}\ndata: ${JSON.stringify(snapshot)}\n\n`;
+  const stampedSnapshot: SharedWorkspaceSnapshot = {
+    ...snapshot,
+    serverBootId: SERVER_BOOT_ID,
+  };
+  const payload = `event: ${eventName}\ndata: ${JSON.stringify(stampedSnapshot)}\n\n`;
   for (const client of sseClients) {
     if (!client.writableEnded) {
       client.write(payload);
@@ -582,8 +624,8 @@ const smtRoster: SmtRosterMember[] = [
   },
   {
     id: 'smt-ops',
-    name: 'Head of Operations',
-    title: 'Head of Operations',
+    name: 'Head of Operations (Assaye)',
+    title: 'Head of Operations (Assaye)',
     username: 'ops',
     email: '',
     assignedRole: 'kpi_lead',
@@ -621,18 +663,6 @@ const smtRoster: SmtRosterMember[] = [
     name: 'Head of Programs',
     title: 'Head of Programs',
     username: 'programs',
-    email: '',
-    assignedRole: 'smt_department',
-    priority: 'Standard Rollout',
-    accessGranted: true,
-    orientationStatus: 'Not Started',
-    notes: 'Department SMT: Weekly Stock Status and Pipeline Shipment Status only.',
-  },
-  {
-    id: 'smt-hcm',
-    name: 'Head of HCM',
-    title: 'Head of Human Capital Management',
-    username: 'hcm',
     email: '',
     assignedRole: 'smt_department',
     priority: 'Standard Rollout',
@@ -718,7 +748,7 @@ function createSeedRegisteredUsers(): RegisteredUserRecord[] {
     {
       id: 'usr-ops',
       username: 'ops',
-      displayName: 'Head of Operations',
+      displayName: 'Head of Operations (Assaye)',
       department: 'Operations / MIS KPI Manager',
       role: 'kpi_lead',
       landingSection: 'kpis',
@@ -772,14 +802,6 @@ function createSeedRegisteredUsers(): RegisteredUserRecord[] {
       landingSection: 'inventory',
     },
     {
-      id: 'usr-hcm',
-      username: 'hcm',
-      displayName: 'Head of HCM',
-      department: 'HCM (Department SMT)',
-      role: 'smt_department',
-      landingSection: 'inventory',
-    },
-    {
       id: 'usr-marketing',
       username: 'marketing',
       displayName: 'Head of Marketing',
@@ -810,7 +832,13 @@ function loadRegisteredUsersFromDisk(): RegisteredUserRecord[] {
       if (Array.isArray(parsed) && parsed.length > 0) {
         return parsed.filter(
           (u): u is RegisteredUserRecord =>
-            Boolean(u && typeof u.username === 'string' && u.passwordRecord?.hashHex)
+            Boolean(
+              u &&
+                typeof u.username === 'string' &&
+                u.passwordRecord?.hashHex &&
+                u.username.toLowerCase() !== 'hcm' &&
+                u.id !== 'usr-hcm'
+            )
         );
       }
     }
@@ -950,7 +978,7 @@ function isAnyRole(role: unknown): role is AppRoleId {
 async function startServer() {
   const app = express();
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '512kb' }));
+  app.use(express.json({ limit: '2mb' }));
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, status: 'ready' });
@@ -1177,25 +1205,48 @@ async function startServer() {
   });
 
   // Shared real-time workspace state & Server-Sent Events (SSE) stream
-  app.get('/api/workspace/state', requireAuth, (_req, res) => {
-    res.json({ snapshot: sharedWorkspace });
+  app.get('/api/workspace/state', requireAuth, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    const sinceVersionRaw =
+      typeof req.query.sinceVersion === 'string' ? Number(req.query.sinceVersion) : NaN;
+    const clientBootId = typeof req.query.bootId === 'string' ? req.query.bootId : '';
+    if (
+      Number.isFinite(sinceVersionRaw) &&
+      sinceVersionRaw === sharedWorkspace.version &&
+      clientBootId === SERVER_BOOT_ID
+    ) {
+      res.json({
+        unchanged: true,
+        version: sharedWorkspace.version,
+        serverBootId: SERVER_BOOT_ID,
+      });
+      return;
+    }
+    res.json({
+      snapshot: {
+        ...sharedWorkspace,
+        serverBootId: SERVER_BOOT_ID,
+      },
+    });
   });
 
   app.get('/api/workspace/stream', requireAuth, (req, res) => {
     res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Cache-Control', 'no-store, no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');
     res.setHeader('X-Accel-Buffering', 'no');
     res.flushHeaders?.();
 
-    res.write(`event: snapshot\ndata: ${JSON.stringify(sharedWorkspace)}\n\n`);
+    res.write(
+      `event: snapshot\ndata: ${JSON.stringify({ ...sharedWorkspace, serverBootId: SERVER_BOOT_ID })}\n\n`
+    );
     sseClients.add(res);
 
     const keepalive = setInterval(() => {
       if (!res.writableEnded) {
         res.write(': keepalive\n\n');
       }
-    }, 25_000);
+    }, 15_000);
 
     req.on('close', () => {
       clearInterval(keepalive);
@@ -1226,7 +1277,7 @@ async function startServer() {
       role === 'regulatory_affairs';
     const canEditStock = role === 'admin' || isSharedSupplyRegRole;
     const canEditPipeline = role === 'admin' || isSharedSupplyRegRole;
-    const canEditKpis = role === 'admin' || role === 'kpi_lead' || isSharedSupplyRegRole;
+    const canEditKpis = role === 'admin' || role === 'kpi_lead';
     const isAdminUser = role === 'admin';
 
     let actionSummary = '';
@@ -1234,7 +1285,7 @@ async function startServer() {
     switch (payload.type) {
       case 'SYNC_NOV_2026_REF': {
         if (!canEditKpis) {
-          res.status(403).json({ error: 'Only Admin or KPI Lead can sync YTD 2026 KPIs.' });
+          res.status(403).json({ error: 'Only Admin or Operation Head can sync YTD 2026 KPIs.' });
           return;
         }
         sharedWorkspace.datasetPeriod = 'ytd2026_live';
@@ -1272,9 +1323,15 @@ async function startServer() {
           res.status(400).json({ error: 'Invalid KPI code or update payload.' });
           return;
         }
+        const sanitizedUpdate = {
+          ...payload.update,
+          ...(typeof payload.update.target === 'string' && payload.update.target.trim()
+            ? { target: payload.update.target.trim().slice(0, 40) }
+            : {}),
+        };
         sharedWorkspace.kpiStatusOverrides = {
           ...sharedWorkspace.kpiStatusOverrides,
-          [code]: payload.update,
+          [code]: sanitizedUpdate,
         };
         if (
           payload.update.approval === 'Verified & Approved' ||
@@ -1435,6 +1492,46 @@ async function startServer() {
         break;
       }
 
+      case 'MONITORING_ROWS_SAVE': {
+        if (!canEditStock && !canEditPipeline) {
+          res.status(403).json({
+            error: 'Only Inventory, Procurement, Regulatory, or Admin can update monitoring rows.',
+          });
+          return;
+        }
+        if (!Array.isArray(payload.rows) || payload.rows.length > 100) {
+          res.status(400).json({ error: 'Invalid monitoring rows array (max 100 items).' });
+          return;
+        }
+        const normalizedRows = (payload.rows as NationalMonitoringRow[]).map((r, idx) =>
+          recomputeMonitoringRow({
+            ...r,
+            sNo: idx + 1,
+            updatedAt: new Date().toISOString().slice(0, 10),
+            updatedBy: claims.displayName,
+          })
+        );
+        const derived = deriveSkusAndOrdersFromMonitoring(normalizedRows);
+        const summaryLabel =
+          typeof payload.summaryLabel === 'string' && payload.summaryLabel.trim()
+            ? payload.summaryLabel.trim().slice(0, 140)
+            : `Updated National Stock & Pipeline Monitoring (${normalizedRows.length} items)`;
+
+        sharedWorkspace.monitoringRows = normalizedRows;
+        sharedWorkspace.skus =
+          Array.isArray(payload.skus) && payload.skus.length <= 100 ? payload.skus : derived.skus;
+        sharedWorkspace.orders =
+          Array.isArray(payload.orders) && payload.orders.length <= 100
+            ? payload.orders
+            : derived.orders;
+        sharedWorkspace.inventoryMeta = {
+          hasLiveEdits: true,
+          importStatusLabel: summaryLabel,
+        };
+        actionSummary = summaryLabel;
+        break;
+      }
+
       case 'INVENTORY_CLEAR': {
         if (!canEditStock && !canEditPipeline) {
           res.status(403).json({ error: 'Permission denied to clear inventory data.' });
@@ -1442,8 +1539,114 @@ async function startServer() {
         }
         sharedWorkspace.skus = [];
         sharedWorkspace.orders = [];
+        sharedWorkspace.monitoringRows = [];
+        sharedWorkspace.monthlyRiskOverrides = {};
         sharedWorkspace.inventoryMeta = { hasLiveEdits: false, importStatusLabel: null };
         actionSummary = 'Cleared inventory SKUs & pipeline orders';
+        break;
+      }
+
+      case 'MONTHLY_RISK_UPSERT': {
+        if (!canEditStock && !canEditPipeline) {
+          res.status(403).json({
+            error: 'Only Inventory, Procurement, Regulatory, or Admin can update monthly risk plans.',
+          });
+          return;
+        }
+        const skuId = typeof payload.skuId === 'string' ? payload.skuId.trim() : '';
+        if (!skuId || skuId.length > 80 || !payload.override || typeof payload.override !== 'object') {
+          res.status(400).json({ error: 'Valid SKU ID and monthly risk plan payload required.' });
+          return;
+        }
+        const ov = payload.override as Record<string, unknown>;
+        const rawMinMos = Number(ov.minMosMonths);
+        const minMosMonths =
+          Number.isFinite(rawMinMos) && rawMinMos >= 1 && rawMinMos <= 11
+            ? Math.round(rawMinMos)
+            : 6;
+        const cleanOverride = {
+          minMosMonths,
+          movementHistoryNote:
+            typeof ov.movementHistoryNote === 'string' ? ov.movementHistoryNote.slice(0, 160) : '',
+          mitigationAction:
+            typeof ov.mitigationAction === 'string' ? ov.mitigationAction.slice(0, 400) : '',
+          mitigationOwner:
+            typeof ov.mitigationOwner === 'string' ? ov.mitigationOwner.slice(0, 80) : '',
+          targetCompletionDate:
+            typeof ov.targetCompletionDate === 'string'
+              ? ov.targetCompletionDate.slice(0, 32)
+              : '',
+          mitigationStatus:
+            ov.mitigationStatus === 'In Progress' || ov.mitigationStatus === 'Mitigated'
+              ? ov.mitigationStatus
+              : 'Open',
+          updatedAt: new Date().toISOString().slice(0, 10),
+          updatedBy: claims.displayName,
+        };
+        sharedWorkspace.monthlyRiskOverrides = {
+          ...(sharedWorkspace.monthlyRiskOverrides ?? {}),
+          [skuId]: cleanOverride,
+        };
+        actionSummary = `Updated Monthly Risk Mitigation Plan for ${skuId} (${minMosMonths}m safety stock)`;
+        break;
+      }
+
+      case 'MONTHLY_RISK_BULK_SAVE': {
+        if (!canEditStock && !canEditPipeline) {
+          res.status(403).json({
+            error: 'Only Inventory, Procurement, Regulatory, or Admin can import monthly risk plans.',
+          });
+          return;
+        }
+        if (!payload.overrides || typeof payload.overrides !== 'object') {
+          res.status(400).json({ error: 'Invalid monthly risk overrides map.' });
+          return;
+        }
+        const entries = Object.entries(payload.overrides as Record<string, unknown>).slice(0, 60);
+        const nextMap: Record<string, Record<string, unknown>> = {};
+        for (const [key, val] of entries) {
+          if (!val || typeof val !== 'object') continue;
+          const v = val as Record<string, unknown>;
+          const rawMinMos = Number(v.minMosMonths);
+          nextMap[key.slice(0, 80)] = {
+            minMosMonths:
+              Number.isFinite(rawMinMos) && rawMinMos >= 1 && rawMinMos <= 11
+                ? Math.round(rawMinMos)
+                : 6,
+            movementHistoryNote:
+              typeof v.movementHistoryNote === 'string' ? v.movementHistoryNote.slice(0, 160) : '',
+            mitigationAction:
+              typeof v.mitigationAction === 'string' ? v.mitigationAction.slice(0, 400) : '',
+            mitigationOwner:
+              typeof v.mitigationOwner === 'string' ? v.mitigationOwner.slice(0, 80) : '',
+            targetCompletionDate:
+              typeof v.targetCompletionDate === 'string' ? v.targetCompletionDate.slice(0, 32) : '',
+            mitigationStatus:
+              v.mitigationStatus === 'In Progress' || v.mitigationStatus === 'Mitigated'
+                ? v.mitigationStatus
+                : 'Open',
+            updatedAt: new Date().toISOString().slice(0, 10),
+            updatedBy: claims.displayName,
+          };
+        }
+        if (payload.skus !== undefined) {
+          if (!Array.isArray(payload.skus) || payload.skus.length > 50) {
+            res.status(400).json({ error: 'Invalid stock SKU payload (max 50 SKUs).' });
+            return;
+          }
+          sharedWorkspace.skus = payload.skus;
+        }
+        sharedWorkspace.monthlyRiskOverrides = nextMap;
+        actionSummary =
+          typeof payload.summaryLabel === 'string' && payload.summaryLabel.trim()
+            ? payload.summaryLabel.trim().slice(0, 140)
+            : `Updated Monthly Risk Mitigation Plans (${entries.length} SKUs)`;
+        if (payload.skus !== undefined) {
+          sharedWorkspace.inventoryMeta = {
+            hasLiveEdits: true,
+            importStatusLabel: actionSummary,
+          };
+        }
         break;
       }
 
@@ -1592,6 +1795,7 @@ async function startServer() {
       timestamp: new Date().toISOString(),
     };
 
+    sharedWorkspace.serverBootId = SERVER_BOOT_ID;
     sharedWorkspace.version += 1;
     sharedWorkspace.lastUpdatedBy = activityEntry;
     sharedWorkspace.activityFeed = [activityEntry, ...sharedWorkspace.activityFeed].slice(0, 25);

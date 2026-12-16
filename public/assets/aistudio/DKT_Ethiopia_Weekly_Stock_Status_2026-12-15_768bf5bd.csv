@@ -1,0 +1,45 @@
+SKU ID,product_description,Short Name,ABC Class,unit,Linked Order Code,National SOH,Monthly AMC,National MOS,Pipeline Units,Pipeline MOS,Total MOS,Risk Level,Expiry Alerts,Flagged Batch,Action Note,Jacros Central WH SOH,Addis Ababa SOH,Adama SOH,Dire Dawa SOH,Hawassa SOH,Bahir Dar SOH,Dessie SOH,Jimma SOH
+lemlem-ors,Hiwot Trust condom,LEMLEM ORS,A,EA,ORD-04,33544,119800,0.28,1240000,10.35,10.63,High Risk,2,,"Prioritize customs release at port; Adama, Dire Dawa & Hawassa currently stocked out (0 units).",14200,8944,0,0,0,4600,96768,2600
+mela-one,Hiwot Trust condom,Mela-One,A,EA,ORD-03,294667,433333,0.68,2600000,6,6.68,High Risk,3,,Expedite port customs clearance & transport to Jacros; 6 regional branches at 0 SOH (relieves 60 DOS).,218000,76667,0,0,0,0,0,0
+implanon-nxt,Hiwot Trust condom,IMPLANON NXT,A,EA,,16200,18000,0.9,0,0,0.9,High Risk,1,,Zero active incoming pipeline; urgent SMT requisition & donor/supplier allocation needed immediately.,7400,3200,1500,900,1300,950,0,400
+choice-oc-pills,Hiwot Trust condom,CHOICE Pills,A,EA,ORD-01,694030,373134,1.86,1500000,4.02,5.88,High Risk,4,,Complete Jacros receiving (EDD 22-Nov-26) & allocate immediately to Dire Dawa / Bahir Dar (0 stock).,342000,148030,69000,0,64000,0,0,30000
+i-plan,Sensation Condom,I-plan,A,EA,ORD-02,66978,25275,2.65,115000,4.55,7.2,Watch,2,,Post GRN into SAP B1 upon Jacros gate receipt to restore regional Min–Max balance.,31200,12800,5400,3800,5278,3600,32832,2200
+safe-t-kit,Sensation Condom,SAFE-T-KIT,A,EA,ORD-06,160793,31528,5.1,163000,5.17,10.27,Low Risk,5,Batch #SK-2409 (FEFO Split Required),0 Branch SOH (all held at Jacros Central WH); prepare FEFO split once Batch #SK-2409 moves.,160793,0,0,0,0,0,138240,0
+hiwot-trust-3pack,Mela one,HIWOT TRUST,A,EA,ORD-07,17190000,2250000,7.64,0,0,7.64,Low Risk,2,,"11,059,200 pcs PO issued (EDD Early March 2027) replenishes 7.64 MOS base buffer against K4 90-day target.",8140000,3420000,1450000,980000,1210000,920000,0,460000
+levoplants-trocars,Mela one,LEVOPLANT,A,EA,,251550,19500,12.9,0,0,12.9,Overstock,2,MVA & Implant Expiry Watch (Jul–Aug 2027),Exceeds 12-month policy max band; prioritize demand activation and regional redistribution.,134550,42000,19500,13200,16800,11200,0,6200
+,Choice,,,Cycle,,,,,,,,,,,,,,,,,,0,
+,Choice,,,Cycle,,,,,,,,,,,,,,,,,,0,
+,Choice,,,Cycle,,,,,,,,,,,,,,,,,,0,
+,Choice,,,Cycle,,,,,,,,,,,,,,,,,,12960,
+,Choice,,,Cycle,,,,,,,,,,,,,,,,,,0,
+,Choice,,,Cycle,,,,,,,,,,,,,,,,,,0,
+,MVA,,,Set,,,,,,,,,,,,,,,,,,3,
+,Safe t kit,,,Kit,,,,,,,,,,,,,,,,,,810,
+,Post pills,,,EA,,,,,,,,,,,,,,,,,,0,
+,Implanon,,,EA,,,,,,,,,,,,,,,,,,0,
+,Levoplant,,,EA,,,,,,,,,,,,,,,,,,400,
+,Depo,,,Vial,,,,,,,,,,,,,,,,,,200,
+,Depo,,,Vial,,,,,,,,,,,,,,,,,,55600,
+,Depo,,,Vial,,,,,,,,,,,,,,,,,,3700,
+,Depo,,,Vial,,,,,,,,,,,,,,,,,,2800,
+,Depo,,,Vial,,,,,,,,,,,,,,,,,,0,
+,Depo,,,Vial,,,,,,,,,,,,,,,,,,0,
+,Depo,,,Vial,,,,,,,,,,,,,,,,,,100,
+,Depo,,,Vial,,,,,,,,,,,,,,,,,,0,
+,Depo,,,Vial,,,,,,,,,,,,,,,,,,0,
+,Depo,,,Vial,,,,,,,,,,,,,,,,,,0,
+,Depo,,,Vial,,,,,,,,,,,,,,,,,,0,
+,Depo,,,Vial,,,,,,,,,,,,,,,,,,0,
+,Depo,,,Vial,,,,,,,,,,,,,,,,,,0,
+,Depo,,,Vial,,,,,,,,,,,,,,,,,,0,
+,I-plan,,,EA,,,,,,,,,,,,,,,,,,0,
+,I-plan,,,EA,,,,,,,,,,,,,,,,,,0,
+,I-plan,,,EA,,,,,,,,,,,,,,,,,,0,
+,Miso fem,,,EA,,,,,,,,,,,,,,,,,,288,
+,IUCD,,,EA,,,,,,,,,,,,,,,,,,1500,
+,IUCD,,,EA,,,,,,,,,,,,,,,,,,240,
+,LEMLEM,,,Sachet,,,,,,,,,,,,,,,,,,0,
+,LEMLEM,,,Sachet,,,,,,,,,,,,,,,,,,0,
+,LEMLEM,,,Sachet,,,,,,,,,,,,,,,,,,0,
+,PPIUD,,,EA,,,,,,,,,,,,,,,,,,35,
+,,,,EA,,,,,,,,,,,,,,,,,,0,

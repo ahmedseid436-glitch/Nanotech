@@ -19,7 +19,7 @@ export const SHIPMENT_STAGES: readonly string[] = [
   'PO Issued',
   'In Transit',
   'At Port',
-  'To Jacros',
+  'To DKT Central WH',
   'Received',
 ];
 
@@ -102,88 +102,139 @@ export function computeKpiAchievementAndStatus(
     return { achievementPct: null, status: 'Pending', actualNumeric: null };
   }
 
-  // Exact DKT Ethiopia Corporate KPI formulas (K1-K10) and Process KPIs (K11-K20)
+  const parsedTarget = extractNumericValue(targetRaw);
+
+  // Exact DKT Ethiopia Corporate KPI formulas (K1-K10) and Process KPIs (K11-K20),
+  // dynamically honoring edited 2027 SLA targets while preserving default SLAs as fallbacks.
   switch (code) {
     case 'K1': {
-      // A-Item Stock-out Days: Target 0%. Actual 0% -> 100%, else max(0, 100 - actual * 10.48)
-      const ach = actual <= 0 ? 100 : Math.max(0, Math.round(100 - actual * 10.48));
-      const status: KpiStatus = actual <= 0 ? 'On Track' : actual < 5 ? 'Watch' : 'At Risk';
+      // A-Item Stock-out Days (EC, Condom & S-Kit): Target measured in Days (default 0 Days),
+      // while preserving % compatibility for legacy CSV snapshots containing "%".
+      const targetNum = Math.max(0, parsedTarget ?? 0);
+      const excess = Math.max(0, actual - targetNum);
+      if (targetRaw.includes('%')) {
+        const ach = actual <= targetNum ? 100 : Math.max(0, Math.round(100 - excess * 10.48));
+        const status: KpiStatus =
+          actual <= targetNum ? 'On Track' : excess < 5 ? 'Watch' : 'At Risk';
+        return { achievementPct: ach, status, actualNumeric: actual };
+      }
+      if (actual <= targetNum) {
+        return { achievementPct: 100, status: 'On Track', actualNumeric: actual };
+      }
+      const ach =
+        targetNum > 0
+          ? Math.max(0, Math.round((targetNum / actual) * 100))
+          : Math.max(
+              0,
+              Math.round(
+                100 - Math.min(100, excess <= 5 ? excess * 4 : 20 + ((excess - 5) / 150) * 80)
+              )
+            );
+      const status: KpiStatus = excess <= 5 ? 'Watch' : 'At Risk';
       return { achievementPct: ach, status, actualNumeric: actual };
     }
     case 'K2': {
-      // Forecast Accuracy: Target >=75%
-      const ach = Math.min(100, Math.round((actual / 75) * 100));
-      const status: KpiStatus = actual >= 75 ? 'On Track' : actual >= 65 ? 'Watch' : 'At Risk';
+      // Forecast Accuracy: Default Target >=75%
+      const targetNum = Math.max(1, parsedTarget ?? 75);
+      const ach = Math.min(100, Math.round((actual / targetNum) * 100));
+      const status: KpiStatus =
+        actual >= targetNum ? 'On Track' : actual >= targetNum - 10 ? 'Watch' : 'At Risk';
       return { achievementPct: ach, status, actualNumeric: actual };
     }
     case 'K3': {
-      // On-Time Delivery: Target >=95%
-      const ach = Math.min(100, Math.round((actual / 95) * 100));
-      const status: KpiStatus = actual >= 95 ? 'On Track' : actual >= 88 ? 'Watch' : 'At Risk';
+      // On-Time Delivery (Monthly): Default Target >=95%
+      const targetNum = Math.max(1, parsedTarget ?? 95);
+      const ach = Math.min(100, Math.round((actual / targetNum) * 100));
+      const status: KpiStatus =
+        actual >= targetNum ? 'On Track' : actual >= targetNum - 7 ? 'Watch' : 'At Risk';
       return { achievementPct: ach, status, actualNumeric: actual };
     }
     case 'K4': {
-      // Foreign Procurement Lead Time: Target <=90 Days
-      const ach = actual <= 90 ? 100 : Math.max(0, Math.round((90 / actual) * 100));
-      const status: KpiStatus = actual <= 90 ? 'On Track' : actual <= 99 ? 'Watch' : 'At Risk';
+      // Foreign Procurement Lead Time: Default Target <=90 Days
+      const targetNum = Math.max(1, parsedTarget ?? 90);
+      const ach = actual <= targetNum ? 100 : Math.max(0, Math.round((targetNum / actual) * 100));
+      const status: KpiStatus =
+        actual <= targetNum ? 'On Track' : actual <= targetNum * 1.1 ? 'Watch' : 'At Risk';
       return { achievementPct: ach, status, actualNumeric: actual };
     }
     case 'K5': {
-      // Logistics Cost Ratio: Target <=5%
-      const ach = actual <= 5 ? 100 : Math.max(0, Math.round((5 / actual) * 100));
-      const status: KpiStatus = actual <= 5 ? 'On Track' : actual <= 5.75 ? 'Watch' : 'At Risk';
+      // Logistics Cost Ratio: Default Target <=5%
+      const targetNum = Math.max(0.1, parsedTarget ?? 5);
+      const ach = actual <= targetNum ? 100 : Math.max(0, Math.round((targetNum / actual) * 100));
+      const status: KpiStatus =
+        actual <= targetNum ? 'On Track' : actual <= targetNum * 1.15 ? 'Watch' : 'At Risk';
       return { achievementPct: ach, status, actualNumeric: actual };
     }
     case 'K6': {
-      // Valid Product Registrations: Target 100%
-      const ach = Math.min(100, Math.round(actual));
-      const status: KpiStatus = actual >= 98 ? 'On Track' : actual >= 90 ? 'Watch' : 'At Risk';
+      // Valid Product Registrations: Default Target 100%
+      const targetNum = Math.max(1, parsedTarget ?? 100);
+      const ach = Math.min(100, Math.round((actual / targetNum) * 100));
+      const status: KpiStatus =
+        actual >= targetNum * 0.98
+          ? 'On Track'
+          : actual >= targetNum * 0.9
+          ? 'Watch'
+          : 'At Risk';
       return { achievementPct: ach, status, actualNumeric: actual };
     }
     case 'K7': {
-      // GDP Compliance / CAPA / SOP: Target >=95%
-      const ach = Math.min(100, Math.round((actual / 95) * 100));
-      const status: KpiStatus = actual >= 95 ? 'On Track' : actual >= 85 ? 'Watch' : 'At Risk';
+      // GDP Compliance / CAPA / SOP: Default Target >=95%
+      const targetNum = Math.max(1, parsedTarget ?? 95);
+      const ach = Math.min(100, Math.round((actual / targetNum) * 100));
+      const status: KpiStatus =
+        actual >= targetNum ? 'On Track' : actual >= targetNum - 10 ? 'Watch' : 'At Risk';
       return { achievementPct: ach, status, actualNumeric: actual };
     }
     case 'K8': {
-      // Marketing Clearance Time: Target <=30 Days
-      const ach = actual <= 30 ? 100 : Math.max(0, Math.round((30 / actual) * 100));
-      const status: KpiStatus = actual <= 30 ? 'On Track' : actual <= 38 ? 'Watch' : 'At Risk';
+      // Marketing Clearance Time: Default Target <=30 Days
+      const targetNum = Math.max(1, parsedTarget ?? 30);
+      const ach = actual <= targetNum ? 100 : Math.max(0, Math.round((targetNum / actual) * 100));
+      const status: KpiStatus =
+        actual <= targetNum ? 'On Track' : actual <= targetNum + 8 ? 'Watch' : 'At Risk';
       return { achievementPct: ach, status, actualNumeric: actual };
     }
     case 'K9': {
-      // SAP Uptime: Target >=99%
-      const ach = Math.min(100, Math.round((actual / 99) * 100));
-      const status: KpiStatus = actual >= 99 ? 'On Track' : actual >= 92 ? 'Watch' : 'At Risk';
+      // SAP Uptime: Default Target >=99%
+      const targetNum = Math.max(1, parsedTarget ?? 99);
+      const ach = Math.min(100, Math.round((actual / targetNum) * 100));
+      const status: KpiStatus =
+        actual >= targetNum ? 'On Track' : actual >= targetNum - 7 ? 'Watch' : 'At Risk';
       return { achievementPct: ach, status, actualNumeric: actual };
     }
     case 'K10': {
-      // POS-SAP Synchronization: Target >=95%
-      const ach = Math.min(100, Math.round((actual / 95) * 100));
-      const status: KpiStatus = actual >= 95 ? 'On Track' : actual >= 90 ? 'Watch' : 'At Risk';
+      // POS-SAP Synchronization: Default Target >=95%
+      const targetNum = Math.max(1, parsedTarget ?? 95);
+      const ach = Math.min(100, Math.round((actual / targetNum) * 100));
+      const status: KpiStatus =
+        actual >= targetNum ? 'On Track' : actual >= targetNum - 5 ? 'Watch' : 'At Risk';
       return { achievementPct: ach, status, actualNumeric: actual };
     }
     case 'K12': {
-      // Expiry/Wastage Rate: Target <2%
-      const ach = actual < 2 ? 100 : Math.max(0, Math.round((2 / actual) * 100));
-      const status: KpiStatus = actual < 2 ? 'On Track' : actual <= 3 ? 'Watch' : 'At Risk';
+      // Expiry/Wastage Rate: Default Target <2%
+      const targetNum = Math.max(0.1, parsedTarget ?? 2);
+      const ach = actual < targetNum ? 100 : Math.max(0, Math.round((targetNum / actual) * 100));
+      const status: KpiStatus =
+        actual < targetNum ? 'On Track' : actual <= targetNum + 1 ? 'Watch' : 'At Risk';
       return { achievementPct: ach, status, actualNumeric: actual };
     }
     case 'K13': {
-      // Local Procurement Lead Time: Target <=30 days
-      const ach = actual <= 30 ? 100 : Math.max(0, Math.round((30 / actual) * 100));
-      const status: KpiStatus = actual <= 30 ? 'On Track' : actual <= 35 ? 'Watch' : 'At Risk';
+      // Local Procurement Lead Time: Default Target <=30 days
+      const targetNum = Math.max(1, parsedTarget ?? 30);
+      const ach = actual <= targetNum ? 100 : Math.max(0, Math.round((targetNum / actual) * 100));
+      const status: KpiStatus =
+        actual <= targetNum ? 'On Track' : actual <= targetNum + 5 ? 'Watch' : 'At Risk';
       return { achievementPct: ach, status, actualNumeric: actual };
     }
     case 'K19': {
-      // IT Incident Resolution Time: Target <=24 Hours
-      const ach = actual <= 24 ? 100 : Math.max(0, Math.round((24 / actual) * 100));
-      const status: KpiStatus = actual <= 24 ? 'On Track' : actual <= 30 ? 'Watch' : 'At Risk';
+      // IT Incident Resolution Time: Default Target <=24 Hours
+      const targetNum = Math.max(0.5, parsedTarget ?? 24);
+      const ach = actual <= targetNum ? 100 : Math.max(0, Math.round((targetNum / actual) * 100));
+      const status: KpiStatus =
+        actual <= targetNum ? 'On Track' : actual <= targetNum + 6 ? 'Watch' : 'At Risk';
       return { achievementPct: ach, status, actualNumeric: actual };
     }
     default: {
-      const targetNum = extractNumericValue(targetRaw) ?? 100;
+      const targetNum = Math.max(0.1, parsedTarget ?? 100);
       const isLowerBetter = targetRaw.includes('≤') || targetRaw.includes('<');
       if (isLowerBetter) {
         const ach = actual <= targetNum ? 100 : Math.max(0, Math.round((targetNum / actual) * 100));
@@ -497,7 +548,7 @@ export function computeStockoutMetrics(skus: StockSku[]): PortfolioStockoutMetri
 
 /**
  * Advances or updates a shipment's stage; if transitioned to Stage 5 ("Received"),
- * shifts pipeline stock into National SOH and Jacros Central WH so MOS & risk counts update live.
+ * shifts pipeline stock into National SOH and DKT Central Warehouse so MOS & risk counts update live.
  */
 export function applyShipmentStageTransition(
   orders: ProcurementOrder[],
@@ -519,9 +570,9 @@ export function applyShipmentStageTransition(
       stageIndex: newStageIndex,
       currentStatus:
         newStageIndex === 5
-          ? 'Received at Jacros Central WH (GRN Posted)'
+          ? 'Received at DKT Central Warehouse (GRN Posted)'
           : newStageIndex === 4
-          ? 'Arriving to Jacros'
+          ? 'Arriving to DKT Central Warehouse'
           : newStageIndex === 3
           ? 'Goods Arrived at Port'
           : newStageIndex === 2
@@ -556,19 +607,20 @@ export function applyShipmentStageTransition(
         : 'Low Risk';
 
     const nextRegions = sku.regions.map((reg) => {
-      if (!reg.branch.toLowerCase().includes('jacros')) return reg;
-      const jacrosSoh = Math.max(0, reg.sohUnits + deltaUnits);
-      const jacrosMos = reg.monthlyDemand > 0 ? round2(jacrosSoh / reg.monthlyDemand) : nextNationalMos;
+      const b = reg.branch.toLowerCase();
+      if (!b.includes('central') && !b.includes('jacros') && b !== 'cwh') return reg;
+      const cwhSoh = Math.max(0, reg.sohUnits + deltaUnits);
+      const cwhMos = reg.monthlyDemand > 0 ? round2(cwhSoh / reg.monthlyDemand) : nextNationalMos;
       return {
         ...reg,
-        sohUnits: jacrosSoh,
-        mos: jacrosMos,
+        sohUnits: cwhSoh,
+        mos: cwhMos,
         status:
-          jacrosSoh === 0
+          cwhSoh === 0
             ? ('Stockout' as const)
-            : jacrosMos < 2
+            : cwhMos < 2
             ? ('Critical' as const)
-            : jacrosMos < 5
+            : cwhMos < 5
             ? ('Watch' as const)
             : ('Healthy' as const),
       };
@@ -610,7 +662,18 @@ export function evaluateKpiFormula(
   let actual = 0;
   let substitution = '';
 
-  if (spec.multiplierText === '× 100') {
+  if (spec.code === 'K1' && spec.unitSuffix === 'Days') {
+    if (values.num !== undefined && values.ecDos === undefined) {
+      actual = Math.max(0, Math.round(values.num));
+      substitution = `${actual} Days (DOS > 0d)`;
+    } else {
+      const ec = Math.max(0, Math.round(values.ecDos ?? spec.inputs[0]?.defaultValue ?? 0));
+      const condom = Math.max(0, Math.round(values.condomDos ?? spec.inputs[1]?.defaultValue ?? 0));
+      const skit = Math.max(0, Math.round(values.skitDos ?? spec.inputs[2]?.defaultValue ?? 0));
+      actual = ec + condom + skit;
+      substitution = `${ec}d (EC) + ${condom}d (Condom) + ${skit}d (S-Kit) = ${actual} Days`;
+    }
+  } else if (spec.multiplierText === '× 100') {
     actual = round2((a / safeB) * 100);
     substitution = `(${a.toLocaleString()} ÷ ${safeB.toLocaleString()}) × 100 = ${actual}%`;
   } else {
@@ -632,7 +695,14 @@ export function evaluateKpiFormula(
   // Position marker on SLA threshold gauge (0 = best, 100 = worst for lower_better; 0..100 for higher_better)
   let gaugePositionPct = ach;
   if (spec.direction === 'lower_better') {
-    const worstScale = spec.targetValue === 0 ? 10 : spec.targetValue * 2.2;
+    const worstScale =
+      spec.code === 'K1' && spec.unitSuffix === 'Days'
+        ? spec.targetValue === 0
+          ? 155
+          : spec.targetValue * 2.2
+        : spec.targetValue === 0
+        ? 10
+        : spec.targetValue * 2.2;
     gaugePositionPct = Math.min(100, Math.max(0, round1((actual / worstScale) * 100)));
   } else {
     gaugePositionPct = Math.min(100, Math.max(0, round1(actual)));
@@ -663,7 +733,7 @@ const FORECAST_QUARTERS: Array<KpiQuarterlyForecast['quarter']> = [
 ];
 
 function formatProjectedKpiValue(code: string, targetRaw: string, val: number): string {
-  if (code === 'K4' || code === 'K8' || code === 'K13' || targetRaw.toLowerCase().includes('day')) {
+  if (code === 'K1' || code === 'K4' || code === 'K8' || code === 'K13' || targetRaw.toLowerCase().includes('day')) {
     return `${Math.round(val)} Days`;
   }
   if (code === 'K19' || targetRaw.toLowerCase().includes('hour')) {

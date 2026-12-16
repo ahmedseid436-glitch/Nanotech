@@ -1,0 +1,178 @@
+[
+  {
+    "id": "usr-inventory",
+    "username": "inventory",
+    "displayName": "Assefa Hagose (Inventory & Fulfillment)",
+    "department": "Inventory & Fulfillment",
+    "role": "inventory_fulfillment",
+    "landingSection": "inventory",
+    "active": true,
+    "passwordRecord": {
+      "salt": "706c399bc842ce3c4c524af4a7bdb214",
+      "hashHex": "68f5b1e3ac27c43824a3e4bc34d4d21763ad9113705f5bb4e858243c6db3b47ff377c3400d694b72504e100ff4a8ca3940508df216bda2bfcf63ac894c1fa864",
+      "isDefault": true
+    },
+    "createdAt": "2026-12-16T17:41:56.001Z",
+    "createdBy": "admin"
+  },
+  {
+    "id": "usr-procurement",
+    "username": "procurement",
+    "displayName": "Bemnet Abebe (Procurement)",
+    "department": "Procurement",
+    "role": "procurement",
+    "landingSection": "inventory",
+    "active": true,
+    "passwordRecord": {
+      "salt": "e7f0abe52f11032d13c9ca21d36c6950",
+      "hashHex": "8fe2fbddd417306f574ed103fc09386cec3fe911a7698db8f90ef3f587f9e8bdb89dc0ccacf0db1e5836c89a2b4c03a1edb7fc45edb8f2238acc062b54485048",
+      "isDefault": true
+    },
+    "createdAt": "2026-12-16T17:41:56.001Z",
+    "createdBy": "admin"
+  },
+  {
+    "id": "usr-regulatory",
+    "username": "regulatory",
+    "displayName": "Mintesinote Nida (Regulatory Affairs)",
+    "department": "Regulatory Affairs",
+    "role": "regulatory_affairs",
+    "landingSection": "inventory",
+    "active": true,
+    "passwordRecord": {
+      "salt": "fe13b5f408b83c9f75b6e8f1edecbb50",
+      "hashHex": "b0778f4130ff2ee5b4f238788e03c456ccc60d51d85875d6833ffd14828d549e8350772a71da00540fed7ddea6ef357d58dfaa74f651e52720b5220083076041",
+      "isDefault": true
+    },
+    "createdAt": "2026-12-16T17:41:56.001Z",
+    "createdBy": "admin"
+  },
+  {
+    "id": "usr-ops",
+    "username": "ops",
+    "displayName": "Head of Operations (Assaye)",
+    "department": "Operations / MIS KPI Manager",
+    "role": "kpi_lead",
+    "landingSection": "kpis",
+    "active": true,
+    "passwordRecord": {
+      "salt": "9e61992f7ca4720a73c9c4e90124f5c2",
+      "hashHex": "73c16e965c5a19e9811a17a9249e3249e6923537ffee351517187425fb098006bc5c39f21ef540c33c79ef40635a3631ae532d7e2b751fad85c23bdb90686233",
+      "isDefault": true
+    },
+    "createdAt": "2026-12-16T17:41:56.001Z",
+    "createdBy": "admin"
+  },
+  {
+    "id": "usr-cd",
+    "username": "cd",
+    "displayName": "Country Director (CD)",
+    "department": "Country Director (CD)",
+    "role": "smt_readonly",
+    "landingSection": "overview",
+    "active": true,
+    "passwordRecord": {
+      "salt": "6747cf1cf76a1748ae4bdf57001d934a",
+      "hashHex": "c501c61eb8754dafd750a3de6f9e82715993156962c2c7c2f3c10770ec6773b191fd1d1157755821506d607666b9e75b41683419c094bda683b7ab4a14fce8a2",
+      "isDefault": true
+    },
+    "createdAt": "2026-12-16T17:41:56.001Z",
+    "createdBy": "admin"
+  },
+  {
+    "id": "usr-dcd",
+    "username": "dcd",
+    "displayName": "Deputy Country Director (DCD)",
+    "department": "Deputy Country Director (DCD)",
+    "role": "smt_readonly",
+    "landingSection": "overview",
+    "active": true,
+    "passwordRecord": {
+      "salt": "aa834ecd82c2f89ecfe7b122cc3c21e6",
+      "hashHex": "142d21da49da50094fe8988bddadec48bcbc3f8f98852870c46e636185b0536e6f95799e74d2866ccaa696a6f6d2a497bf6bbdd7d938dd1c6fb33284ce1cb706",
+      "isDefault": true
+    },
+    "createdAt": "2026-12-16T17:41:56.001Z",
+    "createdBy": "admin"
+  },
+  {
+    "id": "usr-aditya",
+    "username": "aditya",
+    "displayName": "Aditya (SMT Executive)",
+    "department": "Senior Management Team",
+    "role": "smt_readonly",
+    "landingSection": "overview",
+    "active": true,
+    "passwordRecord": {
+      "salt": "0dc4b5d3772f6e5e00c0733288d1c917",
+      "hashHex": "facb79298ceba2b0798dffd8bbab779a3cee04c80f6d35ca13f113578f371f87ca0f29179cb491df05530cb43562fc1d9a32b35ae085a17b55a4d21b10acbf17",
+      "isDefault": true
+    },
+    "createdAt": "2026-12-16T17:41:56.001Z",
+    "createdBy": "admin"
+  },
+  {
+    "id": "usr-joe",
+    "username": "joe",
+    "displayName": "Joe (SMT Executive)",
+    "department": "Senior Management Team",
+    "role": "smt_readonly",
+    "landingSection": "overview",
+    "active": true,
+    "passwordRecord": {
+      "salt": "9df703441b6f3d39e5caad13e57e7d68",
+      "hashHex": "311dc24a266f1cdfd471aa6298ce97b89c0e16b0f3ac540de208e86b72268d8dd07d5054c7561a98158e5e20e9ca82d5282f1a145685a5899e06afdeddb8a0dc",
+      "isDefault": true
+    },
+    "createdAt": "2026-12-16T17:41:56.001Z",
+    "createdBy": "admin"
+  },
+  {
+    "id": "usr-sales",
+    "username": "sales",
+    "displayName": "Head of Sales",
+    "department": "Sales (Department SMT)",
+    "role": "smt_department",
+    "landingSection": "inventory",
+    "active": true,
+    "passwordRecord": {
+      "salt": "4e973bb660307fe9929112a6e3c99d74",
+      "hashHex": "1fb003301dff5a44f920ce56138ee8cef1f44e1ae82202949358bf47d91fa632f0ad8143e4bb33dd676d4ce50863162d8e9e907ad4779650f028c3fe9a8c0d2a",
+      "isDefault": true
+    },
+    "createdAt": "2026-12-16T17:41:56.001Z",
+    "createdBy": "admin"
+  },
+  {
+    "id": "usr-program",
+    "username": "program",
+    "displayName": "Head of Programs",
+    "department": "Program (Department SMT)",
+    "role": "smt_department",
+    "landingSection": "inventory",
+    "active": true,
+    "passwordRecord": {
+      "salt": "8bfc37be2327d2b4de79922ab7bbca38",
+      "hashHex": "c6b10a536cd42df7f498733989d9115bc7f65c9205f45064b592734d11e3114658e2df12cebbc6bb835ed904631ad4ab61c09c1d11661425abcc0f43f0516344",
+      "isDefault": true
+    },
+    "createdAt": "2026-12-16T17:41:56.001Z",
+    "createdBy": "admin"
+  },
+  {
+    "id": "usr-marketing",
+    "username": "marketing",
+    "displayName": "Head of Marketing",
+    "department": "Marketing (Department SMT)",
+    "role": "smt_department",
+    "landingSection": "inventory",
+    "active": true,
+    "passwordRecord": {
+      "salt": "b8d52e3f6e954e86f0f1a0b4771b67db",
+      "hashHex": "d12f49d49bcc0844f39879e0e8b2141b6a5630b1d69cf7b6e69260c3305db29488b5222ee4ec56025bace4e90eb987ffedf248d9710f3f467d35418bfd24ac9b",
+      "isDefault": true
+    },
+    "createdAt": "2026-12-16T17:41:56.001Z",
+    "createdBy": "admin"
+  }
+]

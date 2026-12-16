@@ -22,8 +22,8 @@ const DEFAULT_STAGE_STATUS: Record<ShipmentStageIndex, string> = {
   1: 'PO Issued · Pre-Shipment',
   2: 'In Transit / Pre-Port Clearance',
   3: 'Goods Arrived at Port',
-  4: 'Arriving to Jacros',
-  5: 'Received at Jacros Central WH (GRN Posted)',
+  4: 'Arriving to DKT Central WH',
+  5: 'Received at DKT Central WH (GRN Posted)',
 };
 
 export function ShipmentOrderEditorModal({
@@ -46,7 +46,7 @@ export function ShipmentOrderEditorModal({
   const [quantityLabel, setQuantityLabel] = useState('');
   const [riskTag, setRiskTag] = useState<ProcurementOrder['riskTag']>('WATCH');
   const [origin, setOrigin] = useState('Foreign Supplier');
-  const [destination, setDestination] = useState('Jacros Central WH & Regional Hubs');
+  const [destination, setDestination] = useState('DKT Central Warehouse & Regional Hubs');
   const [stageIndex, setStageIndex] = useState<ShipmentStageIndex>(1);
   const [currentStatus, setCurrentStatus] = useState(DEFAULT_STAGE_STATUS[1]);
   const [edd, setEdd] = useState('');
@@ -92,7 +92,7 @@ export function ShipmentOrderEditorModal({
     setQuantityLabel(`100,000 ${defaultSku?.unitLabel ?? 'Units'}`);
     setRiskTag('WATCH');
     setOrigin('Foreign Supplier');
-    setDestination('Jacros Central WH & Regional Hubs');
+    setDestination('DKT Central Warehouse & Regional Hubs');
     setStageIndex(1);
     setCurrentStatus(DEFAULT_STAGE_STATUS[1]);
     setEdd('Q1 2027');
@@ -139,7 +139,7 @@ export function ShipmentOrderEditorModal({
       setQuantityLabel(`100,000 ${defaultSku?.unitLabel ?? 'Units'}`);
       setRiskTag('WATCH');
       setOrigin('Foreign Supplier');
-      setDestination('Jacros Central WH & Regional Hubs');
+      setDestination('DKT Central Warehouse & Regional Hubs');
       setStageIndex(1);
       setCurrentStatus(DEFAULT_STAGE_STATUS[1]);
       setEdd('Q1 2027');
@@ -201,7 +201,7 @@ export function ShipmentOrderEditorModal({
       riskTag,
       origin: origin.trim() || 'Foreign Supplier',
       currentStatus: currentStatus.trim() || DEFAULT_STAGE_STATUS[stageIndex],
-      destination: destination.trim() || 'Jacros Central WH & Regions',
+      destination: destination.trim() || 'DKT Central Warehouse & Regions',
       stageIndex,
       edd: edd.trim() || 'TBD',
       mosImpactLabel: nextMosImpact,
@@ -323,7 +323,7 @@ export function ShipmentOrderEditorModal({
             </div>
             {stageIndex === 5 && (
               <p className="text-[11px] text-[#15803D] font-medium mt-1.5">
-                Stage 5 (Received): Saving shifts this shipment volume into Jacros Central WH &amp; National SOH.
+                Stage 5 (Received): Saving shifts this shipment volume into DKT Central Warehouse &amp; National SOH.
               </p>
             )}
           </div>

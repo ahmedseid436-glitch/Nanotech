@@ -292,7 +292,7 @@ export function SmtPresentationMode({
                 <div>
                   <p className="font-semibold text-[#0E4D6B]">9-Hub Regional Coverage</p>
                   <p className="text-slate-600 mt-0.5">
-                    Tracks Jacros Central WH and 8 regional branches (Addis Ababa, Adama, Dire Dawa, Hawassa, Bahir Dar, Mekelle, Jimma, Dessie).
+                    Tracks DKT Central Warehouse and 8 regional branches (Addis Ababa, Adama, Dire Dawa, Hawassa, Bahir Dar, Mekelle, Jimma, Dessie).
                   </p>
                 </div>
                 <div>

@@ -27,6 +27,7 @@ import {
   computeExecutiveSummary,
   computeStockoutMetrics,
   getSkuStockoutStats,
+  summarizeMonthlySpend,
 } from '../utils/analytics';
 import { CorporateKpiChart } from './charts/CorporateKpiChart';
 import { MonthlySpendTrendsChart } from './charts/MonthlySpendTrendsChart';
@@ -54,6 +55,7 @@ interface ExecutiveOverviewProps {
   onSyncNov2026Ref?: () => void;
   onClearAllData?: () => void;
   hasUserEdits?: boolean;
+  isAdmin?: boolean;
   readOnly?: boolean;
   allowedSections?: NavSection[];
   recentActivity?: WorkspaceActivityEntry[];
@@ -79,6 +81,7 @@ export function ExecutiveOverview({
   onSyncNov2026Ref,
   onClearAllData,
   hasUserEdits = false,
+  isAdmin = false,
   readOnly = false,
   allowedSections = ['overview', 'inventory', 'kpis', 'calculator', 'smt'],
   recentActivity = [],
@@ -151,11 +154,12 @@ export function ExecutiveOverview({
   const scoredTotalCount = kpis.filter((k) => k.achievementPct !== null).length;
   const verifiedCount = kpis.filter((k) => k.approval === 'Verified & Approved').length;
 
-  const atPortOrJacros = orders.filter((o) => o.stageIndex >= 3 && o.stageIndex < 5).length;
+  const atPortOrCentralWh = orders.filter((o) => o.stageIndex >= 3 && o.stageIndex < 5).length;
   const activeOrdersCount = orders.filter((o) => o.stageIndex < 5).length;
   const portPct =
-    orders.length > 0 ? Math.round((atPortOrJacros / orders.length) * 100) : 0;
+    orders.length > 0 ? Math.round((atPortOrCentralWh / orders.length) * 100) : 0;
   const nextArrivalOrder = orders.find((o) => o.stageIndex < 5) ?? orders[0] ?? null;
+  const spendSummary = summarizeMonthlySpend(monthlySpend, orders);
 
   const regulatoryAtRiskCount = ['K6', 'K7', 'K8', 'K16', 'K17'].filter(
     (code) => kpiMap[code]?.status === 'At Risk'
@@ -184,56 +188,62 @@ export function ExecutiveOverview({
       <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
         <div className="bg-[#C81E24] text-white px-6 py-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="max-w-2xl">
-            <p className="text-xs text-red-100 font-medium">
-              DKT Ethiopia · Senior Management Team Executive Dashboard · Operations Department
-            </p>
+            {isAdmin && (
+              <p className="text-xs text-red-100 font-medium">
+                DKT Ethiopia · Senior Management Team Executive Dashboard · Operations Department
+              </p>
+            )}
             <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight mt-1 text-balance">
               Operations &amp; Stock Status Scorecard (YTD 2026)
             </h1>
-            <p className="text-xs sm:text-sm text-red-50/90 mt-1.5">
-              Click any KPI card below for historical 2026 data points, Q1–Q4 2027 quarterly forecasts, and verified source citations.
-            </p>
+            {isAdmin && (
+              <p className="text-xs sm:text-sm text-red-50/90 mt-1.5">
+                Click any KPI card below for historical 2026 data points, Q1–Q4 2027 quarterly forecasts, and verified source citations.
+              </p>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            {onOpenOrientation && (
-              <button
-                type="button"
-                onClick={onOpenOrientation}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#9E1419] bg-white hover:bg-red-50 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <BookOpen className="w-3.5 h-3.5" />
-                SMT Orientation Guide
-              </button>
-            )}
-            {!readOnly && onSyncNov2026Ref && (
-              <button
-                type="button"
-                onClick={onSyncNov2026Ref}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#0E4D6B] hover:bg-[#0A3A52] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                Sync Nov 2026 Ref
-              </button>
-            )}
-            {!readOnly && hasUserEdits && onClearAllData && (
-              <button
-                type="button"
-                onClick={onClearAllData}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-[#9E1419] hover:bg-[#7F1D1D] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                Reset Clean Workspace
-              </button>
-            )}
-          </div>
+          {isAdmin && (
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              {onOpenOrientation && (
+                <button
+                  type="button"
+                  onClick={onOpenOrientation}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#9E1419] bg-white hover:bg-red-50 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <BookOpen className="w-3.5 h-3.5" />
+                  SMT Orientation Guide
+                </button>
+              )}
+              {!readOnly && onSyncNov2026Ref && (
+                <button
+                  type="button"
+                  onClick={onSyncNov2026Ref}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#0E4D6B] hover:bg-[#0A3A52] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  Sync Nov 2026 Ref
+                </button>
+              )}
+              {!readOnly && hasUserEdits && onClearAllData && (
+                <button
+                  type="button"
+                  onClick={onClearAllData}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-[#9E1419] hover:bg-[#7F1D1D] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Reset Clean Workspace
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {/* 4-Column Corporate Executive KPI Strip */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
           <div className="p-5 flex flex-col justify-between gap-2.5">
             <div>
-              <p className="text-xs font-medium text-slate-500">Corporate KPI Mean (K1–K10)</p>
+              <p className="text-xs font-medium text-slate-500">Corporate KPI Record (K1–K10)</p>
               <p className="font-mono tabular-nums text-3xl font-bold text-slate-900 mt-1">
                 {scoredCorporateCount > 0 ? (
                   <AnimatedMetricValue
@@ -332,34 +342,42 @@ export function ExecutiveOverview({
           </div>
         </div>
 
-        {/* 48-Hour Validation & Priority Rollout Strip */}
-        <div className="bg-slate-50 border-t border-slate-200 px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-700">
-          <div className="flex items-center gap-2">
-            <Clock className="w-3.5 h-3.5 text-[#C81E24] shrink-0" />
-            <span>
-              <strong>YTD 2026 Live (Nov 2026 Ref):</strong> Consolidated across Logistics, Procurement, Regulatory &amp; MIS/IT · Priority SMT Access active for <strong>Aditya</strong> &amp; <strong>Joe</strong>.
-            </span>
+        {/* 48-Hour Validation & Priority Rollout Strip (Admin Banner Metadata + Ledger Link) */}
+        {(isAdmin || canOpen('kpis')) && (
+          <div className="bg-slate-50 border-t border-slate-200 px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-700">
+            <div className="flex items-center gap-2">
+              {isAdmin && (
+                <>
+                  <Clock className="w-3.5 h-3.5 text-[#C81E24] shrink-0" />
+                  <span>
+                    <strong>YTD 2026 Live (Nov 2026 Ref):</strong> Consolidated across Logistics, Procurement, Regulatory &amp; MIS/IT · Priority SMT Access active for <strong>Aditya</strong> &amp; <strong>Joe</strong>.
+                  </span>
+                </>
+              )}
+            </div>
+            <div className="flex items-center gap-4 shrink-0">
+              {isAdmin && (
+                <span className="inline-flex items-center gap-1.5 text-slate-600 font-mono text-[11px]">
+                  <Radio
+                    className={`w-3.5 h-3.5 ${
+                      sseConnected ? 'text-[#16A34A]' : 'text-slate-400'
+                    }`}
+                  />
+                  {sseConnected ? `Live Team Sync v${syncVersion}` : 'Offline Cache'}
+                </span>
+              )}
+              {canOpen('kpis') && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('kpis')}
+                  className="font-semibold text-[#0E4D6B] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Open Full 20-KPI Ledger →
+                </button>
+              )}
+            </div>
           </div>
-          <div className="flex items-center gap-4 shrink-0">
-            <span className="inline-flex items-center gap-1.5 text-slate-600 font-mono text-[11px]">
-              <Radio
-                className={`w-3.5 h-3.5 ${
-                  sseConnected ? 'text-[#16A34A]' : 'text-slate-400'
-                }`}
-              />
-              {sseConnected ? `Live Team Sync v${syncVersion}` : 'Offline Cache'}
-            </span>
-            {canOpen('kpis') && (
-              <button
-                type="button"
-                onClick={() => onNavigate('kpis')}
-                className="font-semibold text-[#0E4D6B] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Open Full 20-KPI Ledger →
-              </button>
-            )}
-          </div>
-        </div>
+        )}
       </section>
 
       {/* Live Team Sync Feed Strip (Displayed whenever end users update stock, shipments, tasks, or KPIs) */}
@@ -614,6 +632,152 @@ export function ExecutiveOverview({
           readOnly={readOnly}
           onManageSpend={onManageSpend}
         />
+
+        {/* Dedicated Monthly Variance Breakdown Table */}
+        <div className="mt-5 pt-4 border-t border-slate-200">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 className="font-display text-sm font-bold text-slate-900">
+                Monthly Spend vs. Budget Variance Breakdown (YTD 2026)
+              </h3>
+              <p className="text-[11px] text-slate-500">
+                Month-by-month comparison of actual procurement &amp; operational disbursements against monthly budget cap (positive variance = under budget).
+              </p>
+            </div>
+            <span className="font-mono text-xs text-slate-600">
+              YTD Utilization:{' '}
+              <strong className={spendSummary.budgetUtilizationPct > 100 ? 'text-[#B91C1C]' : 'text-[#15803D]'}>
+                {spendSummary.budgetUtilizationPct.toFixed(1)}%
+              </strong>
+            </span>
+          </div>
+
+          {spendSummary.rows.length === 0 ? (
+            <div className="border border-slate-200 rounded-md py-6 px-4 text-center text-xs text-slate-500 bg-slate-50/50">
+              No monthly spend entries logged yet — click Manage Spend Ledger to add monthly procurement and operational spend records.
+            </div>
+          ) : (
+            <div className="border border-slate-200 rounded-md overflow-x-auto">
+              <table className="w-full text-xs border-collapse">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                  <tr>
+                    <th className="px-3 py-2.5 text-left font-semibold whitespace-nowrap">Month</th>
+                    <th className="px-3 py-2.5 text-right font-semibold whitespace-nowrap">Procurement ($)</th>
+                    <th className="px-3 py-2.5 text-right font-semibold whitespace-nowrap">Operational ($)</th>
+                    <th className="px-3 py-2.5 text-right font-semibold whitespace-nowrap">Total Actual ($)</th>
+                    <th className="px-3 py-2.5 text-right font-semibold whitespace-nowrap">Budget Cap ($)</th>
+                    <th className="px-3 py-2.5 text-right font-semibold whitespace-nowrap">Variance ($)</th>
+                    <th className="px-3 py-2.5 text-right font-semibold whitespace-nowrap">Variance %</th>
+                    <th className="px-3 py-2.5 text-right font-semibold whitespace-nowrap">Utilization %</th>
+                    <th className="px-3 py-2.5 text-left font-semibold min-w-[140px]">Source Ref</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {spendSummary.rows.map((row) => {
+                    const utilizationPct =
+                      row.budgetCapUsd > 0
+                        ? (row.totalSpendUsd / row.budgetCapUsd) * 100
+                        : 0;
+                    const variancePct =
+                      row.budgetCapUsd > 0
+                        ? (row.varianceUsd / row.budgetCapUsd) * 100
+                        : 0;
+                    const isOverBudget = row.varianceUsd < 0;
+                    return (
+                      <tr key={row.month} className="hover:bg-slate-50/70">
+                        <td className="px-3 py-2 font-semibold text-slate-900 whitespace-nowrap">
+                          {row.month}
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-700 whitespace-nowrap">
+                          ${row.procurementSpendUsd.toLocaleString('en-US')}
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-700 whitespace-nowrap">
+                          ${row.operationalSpendUsd.toLocaleString('en-US')}
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
+                          ${row.totalSpendUsd.toLocaleString('en-US')}
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-600 whitespace-nowrap">
+                          ${row.budgetCapUsd.toLocaleString('en-US')}
+                        </td>
+                        <td
+                          className={`px-3 py-2 text-right font-mono tabular-nums font-semibold whitespace-nowrap ${
+                            isOverBudget ? 'text-[#B91C1C]' : 'text-[#15803D]'
+                          }`}
+                        >
+                          {row.varianceUsd >= 0 ? '+' : '-'}$
+                          {Math.abs(row.varianceUsd).toLocaleString('en-US')}
+                        </td>
+                        <td
+                          className={`px-3 py-2 text-right font-mono tabular-nums font-medium whitespace-nowrap ${
+                            isOverBudget ? 'text-[#B91C1C]' : 'text-[#15803D]'
+                          }`}
+                        >
+                          {variancePct >= 0 ? '+' : ''}
+                          {variancePct.toFixed(1)}%
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-800 whitespace-nowrap">
+                          {utilizationPct.toFixed(1)}%
+                        </td>
+                        <td className="px-3 py-2 text-slate-500">
+                          {row.sourceRef || '—'}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                <tfoot className="bg-slate-50 border-t-2 border-slate-200 font-semibold text-slate-900">
+                  {(() => {
+                    const ytdVar = spendSummary.totalBudgetCapUsd - spendSummary.totalCombinedUsd;
+                    const ytdVarPct =
+                      spendSummary.totalBudgetCapUsd > 0
+                        ? (ytdVar / spendSummary.totalBudgetCapUsd) * 100
+                        : 0;
+                    const isOver = ytdVar < 0;
+                    return (
+                      <tr>
+                        <td className="px-3 py-2.5 whitespace-nowrap">YTD Total ({spendSummary.rows.length} mo)</td>
+                        <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">
+                          ${spendSummary.totalProcurementUsd.toLocaleString('en-US')}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">
+                          ${spendSummary.totalOperationalUsd.toLocaleString('en-US')}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">
+                          ${spendSummary.totalCombinedUsd.toLocaleString('en-US')}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">
+                          ${spendSummary.totalBudgetCapUsd.toLocaleString('en-US')}
+                        </td>
+                        <td
+                          className={`px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap ${
+                            isOver ? 'text-[#B91C1C]' : 'text-[#15803D]'
+                          }`}
+                        >
+                          {ytdVar >= 0 ? '+' : '-'}${Math.abs(ytdVar).toLocaleString('en-US')}
+                        </td>
+                        <td
+                          className={`px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap ${
+                            isOver ? 'text-[#B91C1C]' : 'text-[#15803D]'
+                          }`}
+                        >
+                          {ytdVarPct >= 0 ? '+' : ''}
+                          {ytdVarPct.toFixed(1)}%
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">
+                          {spendSummary.budgetUtilizationPct.toFixed(1)}%
+                        </td>
+                        <td className="px-3 py-2.5 text-slate-500 font-normal">
+                          Active Pipeline: ${spendSummary.activePipelineCommittedUsd.toLocaleString('en-US')}
+                        </td>
+                      </tr>
+                    );
+                  })()}
+                </tfoot>
+              </table>
+            </div>
+          )}
+        </div>
       </section>
 
       {/* Critical KPI Alert Escalations */}
@@ -742,10 +906,10 @@ export function ExecutiveOverview({
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* 1. Inventory & Fulfillment */}
         <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-          <div className="bg-[#0E4D6B] text-white px-5 py-3.5 flex items-center justify-between gap-2">
+          <div className="bg-[#C81E24] text-white px-5 py-3.5 flex items-center justify-between gap-2">
             <div>
               <h3 className="font-display text-sm font-bold">Inventory &amp; Fulfillment</h3>
-              <p className="text-xs text-sky-100/90">
+              <p className="text-xs text-red-100">
                 Owner: Assefa Hagose · 9 Hubs (incl. Dessie) · K1, K2, K3, K11, K12
               </p>
             </div>
@@ -847,7 +1011,8 @@ export function ExecutiveOverview({
                   className="font-semibold text-[#0E4D6B] hover:underline cursor-pointer"
                 >
                   {formatMetricValue('K1')}
-                </button>
+                </button>{' '}
+                (Target: {kpiMap.K1?.target ?? '0 Days'})
               </p>
             </div>
           </div>
@@ -855,10 +1020,10 @@ export function ExecutiveOverview({
 
         {/* 2. Procurement */}
         <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-          <div className="bg-[#0E4D6B] text-white px-5 py-3.5 flex items-center justify-between gap-2">
+          <div className="bg-[#C81E24] text-white px-5 py-3.5 flex items-center justify-between gap-2">
             <div>
               <h3 className="font-display text-sm font-bold">Procurement &amp; Port Logistics</h3>
-              <p className="text-xs text-sky-100/90">
+              <p className="text-xs text-red-100">
                 Owner: Bemnet Abebe · Connected: K4, K5, K13, K14, K15
               </p>
             </div>
@@ -875,11 +1040,11 @@ export function ExecutiveOverview({
           <div className="p-5 space-y-4 text-xs">
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <span className="font-medium text-slate-700">Pipeline Progress at Port / Jacros</span>
+                <span className="font-medium text-slate-700">Pipeline Progress at Port / DKT Central WH</span>
                 <span className="font-mono tabular-nums font-semibold text-[#0E4D6B]">
                   {orders.length > 0 ? (
                     <>
-                      <AnimatedMetricValue value={portPct} suffix="%" /> ({atPortOrJacros} of {orders.length} orders)
+                      <AnimatedMetricValue value={portPct} suffix="%" /> ({atPortOrCentralWh} of {orders.length} orders)
                     </>
                   ) : (
                     'No shipments logged'
@@ -890,8 +1055,8 @@ export function ExecutiveOverview({
                 percentage={orders.length > 0 ? portPct : 0}
                 colorHex="#0E4D6B"
                 heightClass="h-2.5"
-                updateKey={`${atPortOrJacros}|${orders.length}`}
-                ariaLabel="Pipeline progress at Port and Jacros"
+                updateKey={`${atPortOrCentralWh}|${orders.length}`}
+                ariaLabel="Pipeline progress at Port and DKT Central Warehouse"
               />
             </div>
             <div className="grid grid-cols-2 gap-4 pt-1">
@@ -945,14 +1110,14 @@ export function ExecutiveOverview({
 
         {/* 3. Regulatory Affairs */}
         <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-          <div className="bg-[#0E4D6B] text-white px-5 py-3.5 flex items-center justify-between gap-2">
+          <div className="bg-[#C81E24] text-white px-5 py-3.5 flex items-center justify-between gap-2">
             <div>
               <h3 className="font-display text-sm font-bold">Regulatory Affairs</h3>
-              <p className="text-xs text-sky-100/90">
+              <p className="text-xs text-red-100">
                 Owner: Mintesinote Nida · Connected: K6, K7, K8, K16, K17
               </p>
             </div>
-            <span className="font-mono text-xs text-amber-200 font-semibold">
+            <span className="font-mono text-xs text-red-100 font-semibold">
               {regulatoryAtRiskCount > 0 ? `${regulatoryAtRiskCount} At Risk` : 'YTD 2026'}
             </span>
           </div>
@@ -1006,14 +1171,14 @@ export function ExecutiveOverview({
 
         {/* 4. MIS / IT */}
         <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-          <div className="bg-[#0E4D6B] text-white px-5 py-3.5 flex items-center justify-between gap-2">
+          <div className="bg-[#C81E24] text-white px-5 py-3.5 flex items-center justify-between gap-2">
             <div>
               <h3 className="font-display text-sm font-bold">MIS / IT Systems</h3>
-              <p className="text-xs text-sky-100/90">
+              <p className="text-xs text-red-100">
                 Owner: Ahmed Seid · Connected: K9, K10, K18, K19, K20
               </p>
             </div>
-            <span className="font-mono text-xs text-sky-100 font-semibold">SAP B1 &amp; POS</span>
+            <span className="font-mono text-xs text-red-100 font-semibold">SAP B1 &amp; POS</span>
           </div>
           <div className="p-5 grid grid-cols-2 gap-4 text-xs">
             <div>

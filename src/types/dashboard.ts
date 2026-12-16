@@ -19,6 +19,53 @@ export type NavSection =
   | 'calculator'
   | 'smt';
 
+export type InventorySheetId = 'weekly' | 'monthly_risk' | 'user_guide';
+
+export type MonthlyRiskClassification = 'HIGH RISK' | 'MEDIUM RISK' | 'LOW RISK';
+
+export interface MonthlyRiskOverride {
+  minMosMonths: number;
+  movementHistoryNote?: string;
+  mitigationAction?: string;
+  mitigationOwner?: string;
+  targetCompletionDate?: string;
+  mitigationStatus?: 'Open' | 'In Progress' | 'Mitigated';
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export interface MonthlyRiskAnalysisRow {
+  skuId: string;
+  productName: string;
+  shortName: string;
+  abcClass: 'A' | 'B' | 'C';
+  unitLabel: string;
+  nationalSohUnits: number;
+  amcUnits: number;
+  minMosMonths: number;
+  maxMosMonths: number;
+  minQtyUnits: number;
+  maxQtyUnits: number;
+  currentMos: number;
+  pipelineUnits: number;
+  totalMos: number;
+  gapToMinUnits: number;
+  excessOverMaxUnits: number;
+  recommendedOrderQty: number;
+  riskClassification: MonthlyRiskClassification;
+  policyAction: string;
+  movementHistoryNote: string;
+  mitigationAction: string;
+  mitigationOwner: string;
+  targetCompletionDate: string;
+  mitigationStatus: 'Open' | 'In Progress' | 'Mitigated';
+  expiryAlertsCount: number;
+  flaggedBatch?: string;
+  orderCode?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
 export type AppRoleId =
   | 'admin'
   | 'inventory_fulfillment'
@@ -156,7 +203,7 @@ export interface ProcurementOrder {
   origin: string;
   currentStatus: string;
   destination: string;
-  stageIndex: ShipmentStageIndex; // 0: Plan/LC, 1: PO Issued, 2: In Transit, 3: At Port, 4: To Jacros, 5: Received
+  stageIndex: ShipmentStageIndex; // 0: Plan/LC, 1: PO Issued, 2: In Transit, 3: At Port, 4: To DKT Central WH, 5: Received
   edd: string;
   mosImpactLabel: string;
   mosDelta: number;
@@ -174,7 +221,7 @@ export interface PipelineMilestone {
   id: string;
   dateLabel: string;
   title: string;
-  category: 'Port & Jacros' | 'Procurement' | 'Regulatory' | 'MIS / IT' | 'Expiry';
+  category: 'Port & DKT Central WH' | 'Procurement' | 'Regulatory' | 'MIS / IT' | 'Expiry';
   severity: 'critical' | 'watch' | 'nominal';
   summary: string;
   actionImpact: string;
@@ -268,6 +315,7 @@ export interface DepartmentCompositeRow {
 
 export interface KpiStatusOverridePayload {
   actualRaw: string;
+  target?: string;
   status: KpiStatus;
   approval: ApprovalStatus;
   verifiedSourceRef: string;
@@ -296,7 +344,71 @@ export interface WorkspaceActivityEntry {
   timestamp: string;
 }
 
+export type MonitoringRiskStatus = 'HIGH RISK' | 'MEDIUM RISK' | 'LOW RISK';
+
+export interface NationalHubStock {
+  adama: number;
+  addisAbaba: number;
+  direDawa: number;
+  hawassa: number;
+  bahirDar: number;
+  dessie: number;
+  jimma: number;
+  centerSoh: number;
+}
+
+export interface NationalMonthlySales {
+  jan2026: number;
+  feb2026: number;
+  mar2026: number;
+  apr2026: number;
+  may2026: number;
+  jun2026: number;
+  jul26: number;
+  aug26: number;
+  sep26: number;
+  oct26: number;
+  nov26: number;
+}
+
+export interface NationalMonitoringRow {
+  id: string;
+  sNo: number;
+  itemName: string;
+  unit: string;
+  abcClass: 'A' | 'B' | 'C';
+  hubs: NationalHubStock;
+  nationalStock: number;
+  expiryDate: string;
+  monthlySales: NationalMonthlySales;
+  averageSales: number;
+  averageSalesOverride?: number | null;
+  dosDays: number;
+  adAmc: number;
+  projectedOutOfStockDate: string;
+  centralMos: number;
+  nationalMos: number;
+  pipelineQuantity: number;
+  pipelineStatus: string;
+  edd: string;
+  prRequestedDate?: string;
+  centralWhReceivedDate?: string;
+  procurementLeadTimeDays?: number | null;
+  pipelineMos: number;
+  totalMos: number;
+  minMos: number;
+  maxMos: number;
+  riskStatus: MonitoringRiskStatus;
+  supplier: string;
+  countryOfOrigin: string;
+  mitigationPlan: string;
+  riskResponseStatus: string;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
 export interface SharedWorkspaceSnapshot {
+  serverBootId?: string;
   version: number;
   datasetPeriod: DatasetPeriod;
   liveCsvKpis: KpiRecord[] | null;
@@ -306,6 +418,7 @@ export interface SharedWorkspaceSnapshot {
   scenarioOverrides: Record<string, string>;
   skus: StockSku[];
   orders: ProcurementOrder[];
+  monitoringRows?: NationalMonitoringRow[];
   inventoryMeta: {
     hasLiveEdits: boolean;
     importStatusLabel: string | null;
@@ -313,6 +426,7 @@ export interface SharedWorkspaceSnapshot {
   tasks: RoutineTaskRecord[];
   reviews: SmtReviewRecord[];
   monthlySpend: MonthlySpendPoint[];
+  monthlyRiskOverrides?: Record<string, MonthlyRiskOverride>;
   thresholdConfig: ThresholdRuleConfigPayload;
   lastUpdatedBy: WorkspaceActivityEntry | null;
   activityFeed: WorkspaceActivityEntry[];
@@ -334,7 +448,21 @@ export type WorkspaceMutationAction =
       skus: StockSku[];
       summaryLabel: string;
     }
+  | {
+      type: 'MONITORING_ROWS_SAVE';
+      rows: NationalMonitoringRow[];
+      skus: StockSku[];
+      orders: ProcurementOrder[];
+      summaryLabel: string;
+    }
   | { type: 'INVENTORY_CLEAR' }
+  | { type: 'MONTHLY_RISK_UPSERT'; skuId: string; override: MonthlyRiskOverride }
+  | {
+      type: 'MONTHLY_RISK_BULK_SAVE';
+      overrides: Record<string, MonthlyRiskOverride>;
+      skus?: StockSku[];
+      summaryLabel?: string;
+    }
   | { type: 'TASK_TOGGLE'; taskId: string }
   | { type: 'SMT_REVIEW_ADD'; review: Omit<SmtReviewRecord, 'id'> }
   | { type: 'SMT_DECISION_ADD'; reviewId: string; decisionText: string }
