@@ -108,29 +108,12 @@ export function computeKpiAchievementAndStatus(
   // dynamically honoring edited 2027 SLA targets while preserving default SLAs as fallbacks.
   switch (code) {
     case 'K1': {
-      // A-Item Stock-out Days (EC, Condom & S-Kit): Target measured in Days (default 0 Days),
-      // while preserving % compatibility for legacy CSV snapshots containing "%".
+      // A-Item Stock-out Days: Default Target 0%. Actual <= target -> 100%, else max(0, 100 - excess * 10.48)
       const targetNum = Math.max(0, parsedTarget ?? 0);
       const excess = Math.max(0, actual - targetNum);
-      if (targetRaw.includes('%')) {
-        const ach = actual <= targetNum ? 100 : Math.max(0, Math.round(100 - excess * 10.48));
-        const status: KpiStatus =
-          actual <= targetNum ? 'On Track' : excess < 5 ? 'Watch' : 'At Risk';
-        return { achievementPct: ach, status, actualNumeric: actual };
-      }
-      if (actual <= targetNum) {
-        return { achievementPct: 100, status: 'On Track', actualNumeric: actual };
-      }
-      const ach =
-        targetNum > 0
-          ? Math.max(0, Math.round((targetNum / actual) * 100))
-          : Math.max(
-              0,
-              Math.round(
-                100 - Math.min(100, excess <= 5 ? excess * 4 : 20 + ((excess - 5) / 150) * 80)
-              )
-            );
-      const status: KpiStatus = excess <= 5 ? 'Watch' : 'At Risk';
+      const ach = actual <= targetNum ? 100 : Math.max(0, Math.round(100 - excess * 10.48));
+      const status: KpiStatus =
+        actual <= targetNum ? 'On Track' : excess < 5 ? 'Watch' : 'At Risk';
       return { achievementPct: ach, status, actualNumeric: actual };
     }
     case 'K2': {
@@ -662,18 +645,7 @@ export function evaluateKpiFormula(
   let actual = 0;
   let substitution = '';
 
-  if (spec.code === 'K1' && spec.unitSuffix === 'Days') {
-    if (values.num !== undefined && values.ecDos === undefined) {
-      actual = Math.max(0, Math.round(values.num));
-      substitution = `${actual} Days (DOS > 0d)`;
-    } else {
-      const ec = Math.max(0, Math.round(values.ecDos ?? spec.inputs[0]?.defaultValue ?? 0));
-      const condom = Math.max(0, Math.round(values.condomDos ?? spec.inputs[1]?.defaultValue ?? 0));
-      const skit = Math.max(0, Math.round(values.skitDos ?? spec.inputs[2]?.defaultValue ?? 0));
-      actual = ec + condom + skit;
-      substitution = `${ec}d (EC) + ${condom}d (Condom) + ${skit}d (S-Kit) = ${actual} Days`;
-    }
-  } else if (spec.multiplierText === '× 100') {
+  if (spec.multiplierText === '× 100') {
     actual = round2((a / safeB) * 100);
     substitution = `(${a.toLocaleString()} ÷ ${safeB.toLocaleString()}) × 100 = ${actual}%`;
   } else {
@@ -695,14 +667,7 @@ export function evaluateKpiFormula(
   // Position marker on SLA threshold gauge (0 = best, 100 = worst for lower_better; 0..100 for higher_better)
   let gaugePositionPct = ach;
   if (spec.direction === 'lower_better') {
-    const worstScale =
-      spec.code === 'K1' && spec.unitSuffix === 'Days'
-        ? spec.targetValue === 0
-          ? 155
-          : spec.targetValue * 2.2
-        : spec.targetValue === 0
-        ? 10
-        : spec.targetValue * 2.2;
+    const worstScale = spec.targetValue === 0 ? 10 : spec.targetValue * 2.2;
     gaugePositionPct = Math.min(100, Math.max(0, round1((actual / worstScale) * 100)));
   } else {
     gaugePositionPct = Math.min(100, Math.max(0, round1(actual)));
@@ -733,7 +698,7 @@ const FORECAST_QUARTERS: Array<KpiQuarterlyForecast['quarter']> = [
 ];
 
 function formatProjectedKpiValue(code: string, targetRaw: string, val: number): string {
-  if (code === 'K1' || code === 'K4' || code === 'K8' || code === 'K13' || targetRaw.toLowerCase().includes('day')) {
+  if (code === 'K4' || code === 'K8' || code === 'K13' || targetRaw.toLowerCase().includes('day')) {
     return `${Math.round(val)} Days`;
   }
   if (code === 'K19' || targetRaw.toLowerCase().includes('hour')) {

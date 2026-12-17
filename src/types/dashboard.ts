@@ -408,7 +408,6 @@ export interface NationalMonitoringRow {
 }
 
 export interface SharedWorkspaceSnapshot {
-  serverBootId?: string;
   version: number;
   datasetPeriod: DatasetPeriod;
   liveCsvKpis: KpiRecord[] | null;

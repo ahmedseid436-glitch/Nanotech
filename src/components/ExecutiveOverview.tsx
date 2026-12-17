@@ -188,19 +188,15 @@ export function ExecutiveOverview({
       <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
         <div className="bg-[#C81E24] text-white px-6 py-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="max-w-2xl">
-            {isAdmin && (
-              <p className="text-xs text-red-100 font-medium">
-                DKT Ethiopia · Senior Management Team Executive Dashboard · Operations Department
-              </p>
-            )}
+            <p className="text-xs text-red-100 font-medium">
+              DKT Ethiopia · Senior Management Team Executive Dashboard · Operations Department
+            </p>
             <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight mt-1 text-balance">
               Operations &amp; Stock Status Scorecard (YTD 2026)
             </h1>
-            {isAdmin && (
-              <p className="text-xs sm:text-sm text-red-50/90 mt-1.5">
-                Click any KPI card below for historical 2026 data points, Q1–Q4 2027 quarterly forecasts, and verified source citations.
-              </p>
-            )}
+            <p className="text-xs sm:text-sm text-red-50/90 mt-1.5">
+              Click any KPI card below for historical 2026 data points, Q1–Q4 2027 quarterly forecasts, and verified source citations.
+            </p>
           </div>
 
           {isAdmin && (
@@ -342,42 +338,34 @@ export function ExecutiveOverview({
           </div>
         </div>
 
-        {/* 48-Hour Validation & Priority Rollout Strip (Admin Banner Metadata + Ledger Link) */}
-        {(isAdmin || canOpen('kpis')) && (
-          <div className="bg-slate-50 border-t border-slate-200 px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-700">
-            <div className="flex items-center gap-2">
-              {isAdmin && (
-                <>
-                  <Clock className="w-3.5 h-3.5 text-[#C81E24] shrink-0" />
-                  <span>
-                    <strong>YTD 2026 Live (Nov 2026 Ref):</strong> Consolidated across Logistics, Procurement, Regulatory &amp; MIS/IT · Priority SMT Access active for <strong>Aditya</strong> &amp; <strong>Joe</strong>.
-                  </span>
-                </>
-              )}
-            </div>
-            <div className="flex items-center gap-4 shrink-0">
-              {isAdmin && (
-                <span className="inline-flex items-center gap-1.5 text-slate-600 font-mono text-[11px]">
-                  <Radio
-                    className={`w-3.5 h-3.5 ${
-                      sseConnected ? 'text-[#16A34A]' : 'text-slate-400'
-                    }`}
-                  />
-                  {sseConnected ? `Live Team Sync v${syncVersion}` : 'Offline Cache'}
-                </span>
-              )}
-              {canOpen('kpis') && (
-                <button
-                  type="button"
-                  onClick={() => onNavigate('kpis')}
-                  className="font-semibold text-[#0E4D6B] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Open Full 20-KPI Ledger →
-                </button>
-              )}
-            </div>
+        {/* 48-Hour Validation & Priority Rollout Strip */}
+        <div className="bg-slate-50 border-t border-slate-200 px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-700">
+          <div className="flex items-center gap-2">
+            <Clock className="w-3.5 h-3.5 text-[#C81E24] shrink-0" />
+            <span>
+              <strong>YTD 2026 Live (Nov 2026 Ref):</strong> Consolidated across Logistics, Procurement, Regulatory &amp; MIS/IT · Priority SMT Access active for <strong>Aditya</strong> &amp; <strong>Joe</strong>.
+            </span>
           </div>
-        )}
+          <div className="flex items-center gap-4 shrink-0">
+            <span className="inline-flex items-center gap-1.5 text-slate-600 font-mono text-[11px]">
+              <Radio
+                className={`w-3.5 h-3.5 ${
+                  sseConnected ? 'text-[#16A34A]' : 'text-slate-400'
+                }`}
+              />
+              {sseConnected ? `Live Team Sync v${syncVersion}` : 'Offline Cache'}
+            </span>
+            {canOpen('kpis') && (
+              <button
+                type="button"
+                onClick={() => onNavigate('kpis')}
+                className="font-semibold text-[#0E4D6B] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Open Full 20-KPI Ledger →
+              </button>
+            )}
+          </div>
+        </div>
       </section>
 
       {/* Live Team Sync Feed Strip (Displayed whenever end users update stock, shipments, tasks, or KPIs) */}
@@ -1011,8 +999,7 @@ export function ExecutiveOverview({
                   className="font-semibold text-[#0E4D6B] hover:underline cursor-pointer"
                 >
                   {formatMetricValue('K1')}
-                </button>{' '}
-                (Target: {kpiMap.K1?.target ?? '0 Days'})
+                </button>
               </p>
             </div>
           </div>

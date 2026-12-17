@@ -84,7 +84,6 @@ import { AppShortcutModal } from './components/AppShortcutModal';
 import { AdminAccessModal } from './components/AdminAccessModal';
 import {
   INITIAL_NATIONAL_MONITORING_ROWS,
-  computeAItemStockoutSummary,
   deriveSkusAndOrdersFromMonitoring,
   recomputeMonitoringRow,
 } from './utils/nationalMonitoring';
@@ -233,7 +232,6 @@ export default function App() {
   const [sseConnected, setSseConnected] = useState<boolean>(false);
   const [recentActivity, setRecentActivity] = useState<WorkspaceActivityEntry[]>([]);
   const serverVersionRef = useRef<number>(0);
-  const serverBootIdRef = useRef<string | null>(null);
   const isLocalFirestoreDirtyRef = useRef<boolean>(false);
 
   useEffect(() => {
@@ -303,38 +301,13 @@ export default function App() {
     roleSessionRef.current = roleSession;
   }, [roleSession]);
 
-  const clearAuthSession = useCallback(() => {
-    setAuthToken(null);
-    setRoleSession(null);
-    setAdminPreviewRole(null);
-    setAdminAccessOpen(false);
-    setPresentationOpen(false);
-    setAlertPanelOpen(false);
-    setAlertModalOpen(false);
-    setSelectedSkuId(null);
-    setMobileMenuOpen(false);
-    serverVersionRef.current = 0;
-    serverBootIdRef.current = null;
-  }, []);
-
   const applySharedSnapshot = useCallback(
     (snapshot: SharedWorkspaceSnapshot, opts?: { fromRemote?: boolean }) => {
       if (!snapshot || typeof snapshot !== 'object') return;
-      const incomingBootId = snapshot.serverBootId ?? null;
-      const bootChanged =
-        Boolean(incomingBootId) && incomingBootId !== serverBootIdRef.current;
-      const hadPreviousState = serverVersionRef.current > 0;
-
-      if (opts?.fromRemote && !bootChanged && snapshot.version <= serverVersionRef.current) {
+      if (opts?.fromRemote && snapshot.version <= serverVersionRef.current) {
         return;
       }
-
-      if (incomingBootId) {
-        serverBootIdRef.current = incomingBootId;
-      }
-      serverVersionRef.current = bootChanged
-        ? snapshot.version || 1
-        : Math.max(serverVersionRef.current, snapshot.version || 1);
+      serverVersionRef.current = Math.max(serverVersionRef.current, snapshot.version || 1);
       setSyncVersion(serverVersionRef.current);
 
       setDatasetPeriod(snapshot.datasetPeriod ?? 'ytd2026_live');
@@ -389,7 +362,6 @@ export default function App() {
       }
 
       if (
-        hadPreviousState &&
         opts?.fromRemote &&
         snapshot.lastUpdatedBy &&
         snapshot.lastUpdatedBy.username !== roleSessionRef.current?.username
@@ -401,17 +373,6 @@ export default function App() {
     },
     []
   );
-
-  const broadcastSnapshotToTabs = useCallback((snapshot: SharedWorkspaceSnapshot) => {
-    if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') return;
-    try {
-      const channel = new BroadcastChannel('dkt_workspace_sync_v1');
-      channel.postMessage({ type: 'snapshot', snapshot });
-      channel.close();
-    } catch {
-      // Ignore BroadcastChannel errors in restricted contexts
-    }
-  }, []);
 
   const commitWorkspaceMutation = useCallback(
     async (action: WorkspaceMutationAction) => {
@@ -426,15 +387,10 @@ export default function App() {
           },
           body: JSON.stringify(action),
         });
-        if (res.status === 401) {
-          clearAuthSession();
-          return;
-        }
         if (res.ok) {
           const data = (await res.json()) as { snapshot?: SharedWorkspaceSnapshot };
           if (data?.snapshot) {
             applySharedSnapshot(data.snapshot, { fromRemote: false });
-            broadcastSnapshotToTabs(data.snapshot);
           }
         } else {
           const errData = (await res.json().catch(() => null)) as { error?: string } | null;
@@ -446,10 +402,10 @@ export default function App() {
         setLiveAlertToast('Updated locally — live server sync will retry automatically.');
       }
     },
-    [applySharedSnapshot, broadcastSnapshotToTabs, clearAuthSession]
+    [applySharedSnapshot]
   );
 
-  // Bidirectional Real-Time Sync: Immediate fetch + SSE stream + 3s lightweight polling fallback + BroadcastChannel tab sync
+  // Real-time Server-Sent Events (SSE) subscription whenever authToken is active
   useEffect(() => {
     if (!authToken) {
       setSseConnected(false);
@@ -458,54 +414,7 @@ export default function App() {
 
     let cancelled = false;
     let reconnectTimer: number | null = null;
-    let pollTimer: number | null = null;
     let activeController: AbortController | null = null;
-    let sseOpen = false;
-    let pollSuccess = false;
-
-    const updateSyncIndicator = () => {
-      if (!cancelled) {
-        setSseConnected(sseOpen || pollSuccess);
-      }
-    };
-
-    const fetchLatestWorkspace = async () => {
-      if (cancelled) return;
-      try {
-        const params = new URLSearchParams({
-          sinceVersion: String(serverVersionRef.current),
-          bootId: serverBootIdRef.current ?? '',
-        });
-        const res = await fetch(`/api/workspace/state?${params.toString()}`, {
-          method: 'GET',
-          cache: 'no-store',
-          headers: {
-            Authorization: `Bearer ${authToken}`,
-          },
-        });
-        if (res.status === 401) {
-          if (!cancelled) clearAuthSession();
-          return;
-        }
-        if (!res.ok) {
-          pollSuccess = false;
-          updateSyncIndicator();
-          return;
-        }
-        const data = (await res.json()) as {
-          unchanged?: boolean;
-          snapshot?: SharedWorkspaceSnapshot;
-        };
-        pollSuccess = true;
-        updateSyncIndicator();
-        if (data?.snapshot) {
-          applySharedSnapshot(data.snapshot, { fromRemote: true });
-        }
-      } catch {
-        pollSuccess = false;
-        updateSyncIndicator();
-      }
-    };
 
     const connectStream = async () => {
       if (cancelled) return;
@@ -514,7 +423,6 @@ export default function App() {
       try {
         const res = await fetch('/api/workspace/stream', {
           method: 'GET',
-          cache: 'no-store',
           headers: {
             Authorization: `Bearer ${authToken}`,
             Accept: 'text/event-stream',
@@ -522,17 +430,11 @@ export default function App() {
           signal: activeController.signal,
         });
 
-        if (res.status === 401) {
-          if (!cancelled) clearAuthSession();
-          return;
-        }
-
         if (!res.ok || !res.body) {
           throw new Error(`Stream unavailable (${res.status})`);
         }
 
-        sseOpen = true;
-        updateSyncIndicator();
+        setSseConnected(true);
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
         let buffer = '';
@@ -573,53 +475,18 @@ export default function App() {
           }
         }
       } catch {
-        sseOpen = false;
-        updateSyncIndicator();
+        setSseConnected(false);
       }
 
       if (!cancelled) {
-        sseOpen = false;
-        updateSyncIndicator();
+        setSseConnected(false);
         reconnectTimer = window.setTimeout(() => {
           void connectStream();
         }, 2500);
       }
     };
 
-    void fetchLatestWorkspace();
     void connectStream();
-
-    pollTimer = window.setInterval(() => {
-      if (typeof document === 'undefined' || !document.hidden) {
-        void fetchLatestWorkspace();
-      }
-    }, 3000);
-
-    const handleWindowFocus = () => {
-      void fetchLatestWorkspace();
-    };
-    const handleVisibilityChange = () => {
-      if (typeof document !== 'undefined' && !document.hidden) {
-        void fetchLatestWorkspace();
-      }
-    };
-
-    window.addEventListener('focus', handleWindowFocus);
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    let channel: BroadcastChannel | null = null;
-    if (typeof BroadcastChannel !== 'undefined') {
-      try {
-        channel = new BroadcastChannel('dkt_workspace_sync_v1');
-        channel.onmessage = (event: MessageEvent<{ type?: string; snapshot?: SharedWorkspaceSnapshot }>) => {
-          if (event.data?.type === 'snapshot' && event.data.snapshot) {
-            applySharedSnapshot(event.data.snapshot, { fromRemote: true });
-          }
-        };
-      } catch {
-        channel = null;
-      }
-    }
 
     return () => {
       cancelled = true;
@@ -628,14 +495,8 @@ export default function App() {
       if (reconnectTimer !== null) {
         window.clearTimeout(reconnectTimer);
       }
-      if (pollTimer !== null) {
-        window.clearInterval(pollTimer);
-      }
-      window.removeEventListener('focus', handleWindowFocus);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      channel?.close();
     };
-  }, [authToken, applySharedSnapshot, clearAuthSession]);
+  }, [authToken, applySharedSnapshot]);
 
   // Optional debounced Firestore backup sync when external helpers are active
   useEffect(() => {
@@ -660,12 +521,7 @@ export default function App() {
     [kpiStatusOverrides, scenarioOverrides]
   );
 
-  const aItemStockoutSummary = useMemo(
-    () => computeAItemStockoutSummary(monitoringRows),
-    [monitoringRows]
-  );
-
-  // Effective KPIs incorporating verified YTD 2026 overrides, live K1 DOS auto-calc, historical points, scenario simulations, and verification approvals
+  // Effective KPIs incorporating verified YTD 2026 overrides, historical points, scenario simulations, and verification approvals
   const activeKpis = useMemo(() => {
     const base = datasetPeriod === 'nov2026_pdf' ? NOV_2026_PDF_KPIS : liveCsvKpis;
     return base.map((k) => {
@@ -677,45 +533,6 @@ export default function App() {
       const verifiedSourceRef = statusOverride?.verifiedSourceRef ?? k.verifiedSourceRef;
       const lastVerifiedAt = statusOverride?.updatedAt ?? k.lastVerifiedAt;
       const historicalPoints = statusOverride?.historicalPoints ?? k.historicalPoints ?? [];
-
-      // Automatically compute K1 A-Item Stock-out Days from National Stock & Pipeline DOS > 0d in Live mode
-      if (
-        datasetPeriod === 'ytd2026_live' &&
-        k.code === 'K1' &&
-        !overrideActual &&
-        !statusOverride &&
-        monitoringRows.length > 0
-      ) {
-        const autoActual = aItemStockoutSummary.formattedDaysActual;
-        const recomputed = computeKpiAchievementAndStatus('K1', autoActual, effectiveTarget);
-        const dosBreakdownText =
-          aItemStockoutSummary.dosPositiveRows.length > 0
-            ? aItemStockoutSummary.dosPositiveRows
-                .map((r) => `${r.itemName}: ${r.dosDays}d`)
-                .join(', ')
-            : 'No DOS > 0d items';
-        const nextTrendSeries =
-          recomputed.achievementPct !== null
-            ? [...k.trendSeries.slice(0, -1), recomputed.achievementPct]
-            : k.trendSeries;
-        const nextTrendDelta =
-          nextTrendSeries.length >= 2
-            ? Math.round(nextTrendSeries[nextTrendSeries.length - 1] - nextTrendSeries[0])
-            : 0;
-        return {
-          ...k,
-          target: effectiveTarget,
-          actualRaw: autoActual,
-          actualNumeric: recomputed.actualNumeric,
-          achievementPct: recomputed.achievementPct,
-          trendSeries: nextTrendSeries,
-          trendDeltaPct: nextTrendDelta,
-          status: recomputed.status,
-          approval,
-          verifiedSourceRef: 'Auto: National Stock & Pipeline (DOS > 0d)',
-          remark: `Auto-calculated from National Stock & Pipeline DOS > 0d (${dosBreakdownText}). 3 A-Item ≥6m Rule: ${aItemStockoutSummary.formulaExpression}.`,
-        };
-      }
 
       if (!overrideActual && !statusOverride) {
         return { ...k, approval };
@@ -753,15 +570,7 @@ export default function App() {
         remark,
       };
     });
-  }, [
-    datasetPeriod,
-    liveCsvKpis,
-    approvalOverrides,
-    scenarioOverrides,
-    kpiStatusOverrides,
-    monitoringRows.length,
-    aItemStockoutSummary,
-  ]);
+  }, [datasetPeriod, liveCsvKpis, approvalOverrides, scenarioOverrides, kpiStatusOverrides]);
 
   const activeTrajectory = useMemo(
     () => deriveTrajectoryFromKpis(activeKpis),
@@ -883,7 +692,16 @@ export default function App() {
   };
 
   const handleSignOut = () => {
-    clearAuthSession();
+    setAuthToken(null);
+    setRoleSession(null);
+    setAdminPreviewRole(null);
+    setAdminAccessOpen(false);
+    setPresentationOpen(false);
+    setAlertPanelOpen(false);
+    setAlertModalOpen(false);
+    setSelectedSkuId(null);
+    setMobileMenuOpen(false);
+    serverVersionRef.current = 0;
   };
 
   const handleChangeDataset = (nextPeriod: DatasetPeriod) => {
@@ -1611,7 +1429,6 @@ export default function App() {
               recentActivity={recentActivity}
               sseConnected={sseConnected}
               importStatusLabel={inventoryMeta.importStatusLabel}
-              isAdmin={effectiveRole === 'admin'}
             />
           )}
 
@@ -1631,7 +1448,6 @@ export default function App() {
               uploadedFileName={uploadedFileName}
               readOnly={!roleDef.permissions.canEditKpis}
               canOpenFormula={isSectionAllowedForRole(effectiveRole, 'calculator')}
-              isAdmin={effectiveRole === 'admin'}
             />
           )}
 
@@ -1641,9 +1457,6 @@ export default function App() {
               selectedCode={selectedFormulaCode}
               onSelectCode={setSelectedFormulaCode}
               onApplyToDashboard={handleApplyFormulaScenario}
-              aItemSummary={aItemStockoutSummary}
-              canApplyToDashboard={roleDef.permissions.canEditKpis}
-              isAdmin={effectiveRole === 'admin'}
             />
           )}
 
@@ -1659,7 +1472,6 @@ export default function App() {
               readOnly={!roleDef.permissions.canEditSmtReview}
               recentActivity={recentActivity}
               sseConnected={sseConnected}
-              isAdmin={effectiveRole === 'admin'}
             />
           )}
         </main>
@@ -1735,7 +1547,6 @@ export default function App() {
           kpis={activeKpis}
           initialCode={statusModalKpiCode}
           overrides={kpiStatusOverrides}
-          aItemSummary={aItemStockoutSummary}
           onClose={() => setStatusModalKpiCode(null)}
           onSave={handleSaveKpiStatus}
           onResetKpi={handleResetKpiStatus}

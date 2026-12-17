@@ -29,7 +29,7 @@ export interface RoleDefinition {
 const SHARED_OPERATIONS_SUPPLY_REG_PERMISSIONS: RolePermissions = {
   canEditStock: true,
   canEditPipeline: true,
-  canEditKpis: false,
+  canEditKpis: true,
   canEditThresholds: false,
   canEditSmtReview: false,
   canEditDepartmentTasks: true,
@@ -89,7 +89,7 @@ export const ROLE_DEFINITIONS: Record<AppRoleId, RoleDefinition> = {
     defaultLanding: 'inventory',
     allowedSections: [...SHARED_OPERATIONS_SUPPLY_REG_SECTIONS],
     scopeSummary:
-      'Unified operations role for Inventory & Fulfillment, Procurement, and Regulatory Affairs: manages weekly stock status and pipeline shipments; views function KPIs (targets & actuals editable only by Admin and Operation Head).',
+      'Unified operations role for Inventory & Fulfillment, Procurement, and Regulatory Affairs: manages weekly stock status, pipeline shipments, and function KPIs.',
     permissions: { ...SHARED_OPERATIONS_SUPPLY_REG_PERMISSIONS },
   },
   procurement: {
@@ -101,7 +101,7 @@ export const ROLE_DEFINITIONS: Record<AppRoleId, RoleDefinition> = {
     defaultLanding: 'inventory',
     allowedSections: [...SHARED_OPERATIONS_SUPPLY_REG_SECTIONS],
     scopeSummary:
-      'Unified operations role for Inventory & Fulfillment, Procurement, and Regulatory Affairs: manages weekly stock status and pipeline shipments; views function KPIs (targets & actuals editable only by Admin and Operation Head).',
+      'Unified operations role for Inventory & Fulfillment, Procurement, and Regulatory Affairs: manages weekly stock status, pipeline shipments, and function KPIs.',
     permissions: { ...SHARED_OPERATIONS_SUPPLY_REG_PERMISSIONS },
   },
   regulatory_affairs: {
@@ -113,7 +113,7 @@ export const ROLE_DEFINITIONS: Record<AppRoleId, RoleDefinition> = {
     defaultLanding: 'inventory',
     allowedSections: [...SHARED_OPERATIONS_SUPPLY_REG_SECTIONS],
     scopeSummary:
-      'Unified operations role for Inventory & Fulfillment, Procurement, and Regulatory Affairs: manages weekly stock status and pipeline shipments; views function KPIs (targets & actuals editable only by Admin and Operation Head).',
+      'Unified operations role for Inventory & Fulfillment, Procurement, and Regulatory Affairs: manages weekly stock status, pipeline shipments, and function KPIs.',
     permissions: { ...SHARED_OPERATIONS_SUPPLY_REG_PERMISSIONS },
   },
   kpi_lead: {

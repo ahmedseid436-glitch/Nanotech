@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { CheckCircle2, FileCheck2, RotateCcw, X } from 'lucide-react';
 import type { KpiHistoricalPoint, KpiRecord, KpiStatus } from '../types/dashboard';
 import { computeKpiAchievementAndStatus } from '../utils/analytics';
-import type { AItemStockoutAutoSummary } from '../utils/nationalMonitoring';
 import { StatusText } from './StatusText';
 import { AnimatedAchievementBar, AnimatedMetricValue } from './AnimatedAchievementBar';
 
@@ -22,7 +21,6 @@ interface KpiStatusUpdateModalProps {
   kpis: KpiRecord[];
   initialCode: string | null;
   overrides: Record<string, KpiStatusOverride>;
-  aItemSummary?: AItemStockoutAutoSummary;
   onClose: () => void;
   onSave: (code: string, update: KpiStatusOverride) => void;
   onResetKpi: (code: string) => void;
@@ -36,7 +34,6 @@ export function KpiStatusUpdateModal({
   kpis,
   initialCode,
   overrides,
-  aItemSummary,
   onClose,
   onSave,
   onResetKpi,
@@ -46,11 +43,6 @@ export function KpiStatusUpdateModal({
   const [targetInput, setTargetInput] = useState('');
   const [otdOnTimeDeliveries, setOtdOnTimeDeliveries] = useState('');
   const [otdTotalDeliveries, setOtdTotalDeliveries] = useState('');
-  const [aItemChecks, setAItemChecks] = useState<{ ec: 0 | 1; condom: 0 | 1; skit: 0 | 1 }>({
-    ec: 0,
-    condom: 1,
-    skit: 0,
-  });
   const [status, setStatus] = useState<KpiStatus>('Pending');
   const [autoStatus, setAutoStatus] = useState(true);
   const [approval, setApproval] = useState<KpiRecord['approval']>('Pending Verification');
@@ -78,16 +70,6 @@ export function KpiStatusUpdateModal({
     setTargetInput(selectedKpi.target);
     setOtdOnTimeDeliveries('');
     setOtdTotalDeliveries('');
-    if (aItemSummary) {
-      const catMap = Object.fromEntries(
-        aItemSummary.categories.map((c) => [c.category, c.sixMonthScore])
-      );
-      setAItemChecks({
-        ec: (catMap.EC ?? 0) as 0 | 1,
-        condom: (catMap.Condom ?? 1) as 0 | 1,
-        skit: (catMap['S-Kit'] ?? 0) as 0 | 1,
-      });
-    }
     setStatus(selectedKpi.status);
     setApproval(selectedKpi.approval);
     setVerifiedSourceRef(selectedKpi.verifiedSourceRef ?? '');
@@ -306,116 +288,6 @@ export function KpiStatusUpdateModal({
             </div>
           </div>
 
-          {selectedKpi.code === 'K1' && (
-            <div className="bg-sky-50/70 border border-sky-200 rounded-md p-3.5 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="font-semibold text-[#0E4D6B]">
-                    Auto A-Item Stock-out Calculator (EC, Condom &amp; S-Kit)
-                  </p>
-                  <p className="text-[11px] text-slate-600">
-                    Target set in Days (not %) · Auto-derived from National Stock &amp; Pipeline DOS &gt; 0d or 3 A-Item ≥6m rule
-                  </p>
-                </div>
-                {aItemSummary && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleActualChange(aItemSummary.formattedDaysActual);
-                      if (!verifiedSourceRef.trim()) {
-                        setVerifiedSourceRef('National Stock & Pipeline Monitoring (DOS > 0d)');
-                      }
-                    }}
-                    className="px-2.5 py-1 text-[11px] font-semibold text-white bg-[#0E4D6B] hover:bg-[#0A3A52] rounded cursor-pointer"
-                  >
-                    Apply {aItemSummary.formattedDaysActual} (DOS &gt; 0d)
-                  </button>
-                )}
-              </div>
-
-              {aItemSummary && (
-                <div className="bg-white border border-sky-200 rounded p-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                  <span className="text-slate-700">
-                    Live National Stock &amp; Pipeline (DOS &gt; 0d):{' '}
-                    <strong className="font-mono text-slate-900">
-                      {aItemSummary.dosPositiveRows.length > 0
-                        ? aItemSummary.dosPositiveRows
-                            .map((r) => `${r.itemName} (${r.dosDays}d)`)
-                            .join(' + ')
-                        : '0 items with DOS > 0d'}
-                    </strong>
-                  </span>
-                  <span className="font-mono font-bold text-[#0E4D6B]">
-                    Total = {aItemSummary.formattedDaysActual}
-                  </span>
-                </div>
-              )}
-
-              <div className="space-y-2 pt-1 border-t border-sky-200/70">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold text-slate-700">
-                    3 A-Item 6-Month Coverage Check (≥6 month = 1, &lt;6 month = 0)
-                  </span>
-                  <span className="font-mono font-bold text-[#0E4D6B] text-[11px]">
-                    ({aItemChecks.ec} + {aItemChecks.condom} + {aItemChecks.skit}) / 3 × 100 ={' '}
-                    {(
-                      ((aItemChecks.ec + aItemChecks.condom + aItemChecks.skit) / 3) *
-                      100
-                    ).toFixed(1)}
-                    %
-                  </span>
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {(
-                    [
-                      { key: 'ec', label: 'EC' },
-                      { key: 'condom', label: 'Condom' },
-                      { key: 'skit', label: 'S-Kit' },
-                    ] as const
-                  ).map((item) => {
-                    const val = aItemChecks[item.key];
-                    return (
-                      <div
-                        key={item.key}
-                        className="bg-white border border-slate-200 rounded p-2 flex items-center justify-between gap-1.5"
-                      >
-                        <span className="font-semibold text-slate-800">{item.label}</span>
-                        <div className="inline-flex rounded overflow-hidden border border-slate-300">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setAItemChecks((prev) => ({ ...prev, [item.key]: 1 }))
-                            }
-                            className={`px-2 py-0.5 text-[10px] font-mono font-bold cursor-pointer ${
-                              val === 1
-                                ? 'bg-[#16A34A] text-white'
-                                : 'bg-white text-slate-600 hover:bg-slate-50'
-                            }`}
-                          >
-                            1 (≥6m)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setAItemChecks((prev) => ({ ...prev, [item.key]: 0 }))
-                            }
-                            className={`px-2 py-0.5 text-[10px] font-mono font-bold cursor-pointer ${
-                              val === 0
-                                ? 'bg-[#C81E24] text-white'
-                                : 'bg-white text-slate-600 hover:bg-slate-50'
-                            }`}
-                          >
-                            0 (&lt;6m)
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
-
           {selectedKpi.code === 'K3' && (
             <div className="bg-red-50/50 border border-red-200 rounded-md p-3.5 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -504,7 +376,7 @@ export function KpiStatusUpdateModal({
                 type="text"
                 value={actualRaw}
                 onChange={(e) => handleActualChange(e.target.value)}
-                placeholder="e.g., 95%, 27 Days, 1.5 hrs, 0 Days"
+                placeholder="e.g., 95%, 27 Days, 1.5 hrs, 0%"
                 className="w-full px-3 py-2 border border-slate-300 rounded-md font-mono text-slate-900 focus:outline-none focus:border-[#0E4D6B]"
               />
             </div>

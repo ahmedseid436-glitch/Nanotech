@@ -34,7 +34,6 @@ import {
   MONITORING_WORKING_DAYS_BASE,
   MONITORING_WORKING_DAYS_MONTH,
   computeAdAmc,
-  computeAItemStockoutSummary,
   computeAverageSalesFromMonths,
   computeJanToSepSum,
   computeNationalStock,
@@ -68,7 +67,6 @@ interface NationalMonitoringToolViewProps {
   recentActivity?: WorkspaceActivityEntry[];
   sseConnected?: boolean;
   importStatusLabel?: string | null;
-  isAdmin?: boolean;
 }
 
 function createBlankRow(nextSno: number): NationalMonitoringRow {
@@ -171,7 +169,6 @@ export function NationalMonitoringToolView({
   recentActivity = [],
   sseConnected = false,
   importStatusLabel = null,
-  isAdmin = false,
 }: NationalMonitoringToolViewProps) {
   const [columnGroup, setColumnGroup] = useState<ColumnGroupView>('ALL');
   const [filters, setFilters] = useState<NationalMonitoringFilters>(DEFAULT_MONITORING_FILTERS);
@@ -228,11 +225,6 @@ export function NationalMonitoringToolView({
       totalNationalUnits,
     };
   }, [recomputedRows]);
-
-  const aItemStockoutSummary = useMemo(
-    () => computeAItemStockoutSummary(recomputedRows),
-    [recomputedRows]
-  );
 
   const sandboxSelectedRow = useMemo(
     () => recomputedRows.find((r) => r.id === sandboxRowId) ?? recomputedRows[0] ?? null,
@@ -375,28 +367,24 @@ export function NationalMonitoringToolView({
       <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
         <div className="bg-[#C81E24] text-white px-6 py-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="max-w-3xl">
-            {isAdmin && (
-              <div className="flex flex-wrap items-center gap-2 text-xs text-red-100 font-medium">
-                <span>DKT Ethiopia · National Supply Chain Control Tower</span>
-                {roleScopeLabel && (
-                  <span className="px-2 py-0.5 rounded-sm bg-white/15 text-white font-semibold">
-                    {roleScopeLabel}
-                  </span>
-                )}
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-white/10 font-mono text-[11px]">
-                  <Radio className={`w-3 h-3 ${sseConnected ? 'text-emerald-300' : 'text-red-200'}`} />
-                  {sseConnected ? 'Live Team Sync' : 'Local Mode'}
+            <div className="flex flex-wrap items-center gap-2 text-xs text-red-100 font-medium">
+              <span>DKT Ethiopia · National Supply Chain Control Tower</span>
+              {roleScopeLabel && (
+                <span className="px-2 py-0.5 rounded-sm bg-white/15 text-white font-semibold">
+                  {roleScopeLabel}
                 </span>
-              </div>
-            )}
+              )}
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-white/10 font-mono text-[11px]">
+                <Radio className={`w-3 h-3 ${sseConnected ? 'text-emerald-300' : 'text-red-200'}`} />
+                {sseConnected ? 'Live Team Sync' : 'Local Mode'}
+              </span>
+            </div>
             <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight mt-1">
               DKT Ethiopia – National Stock Status and Pipeline Monitoring Tool
             </h1>
-            {isAdmin && (
-              <p className="text-xs sm:text-sm text-red-100/95 mt-1">
-                Consolidated 8-hub Stock on Hand (incl. DKT Central Warehouse), Jan–Nov 2026 Aggregated Sales, Days Out of Stock (DOS), AD AMC = ((SUM(Jan–Sep)) / (155 − DOS)) × 22, Procurement Lead Time, MOS, Pipeline &amp; Min–Max Risk Mitigation.
-              </p>
-            )}
+            <p className="text-xs sm:text-sm text-red-100/95 mt-1">
+              Consolidated 8-hub Stock on Hand (incl. DKT Central Warehouse), Jan–Nov 2026 Aggregated Sales, Days Out of Stock (DOS), AD AMC = ((SUM(Jan–Sep)) / (155 − DOS)) × 22, Procurement Lead Time, MOS, Pipeline &amp; Min–Max Risk Mitigation.
+            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -489,24 +477,17 @@ export function NationalMonitoringToolView({
         {/* AD AMC & DOS Formula Bar */}
         <div className="bg-slate-50 border-t border-slate-200 px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-3 text-slate-700">
-            {isAdmin && (
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[#0E4D6B]">
-                <Calculator className="w-3.5 h-3.5" />
-                Active Formulas:
-              </span>
-            )}
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#0E4D6B]">
+              <Calculator className="w-3.5 h-3.5" />
+              Active Formulas:
+            </span>
             <code className="px-2 py-0.5 bg-white border border-slate-200 rounded font-mono text-[11px] text-slate-800">
               AD AMC = ((SUM(Jan–Sep)) / (155 − DOS)) × 22
             </code>
             <code className="px-2 py-0.5 bg-white border border-slate-200 rounded font-mono text-[11px] text-slate-800">
               Total MOS = National MOS + Pipeline MOS
             </code>
-            {isAdmin && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-white border border-sky-200 rounded font-mono text-[11px] text-[#0E4D6B] font-semibold">
-                Auto K1 (DOS &gt; 0d): {aItemStockoutSummary.formattedDaysActual} (Target: 0 Days) · 3 A-Item ≥6m: {aItemStockoutSummary.formulaExpression}
-              </span>
-            )}
-            {isAdmin && importStatusLabel && (
+            {importStatusLabel && (
               <span className="text-slate-500">· Last sync: {importStatusLabel}</span>
             )}
           </div>

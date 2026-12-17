@@ -84,7 +84,6 @@ interface WorkspaceActivityEntry {
 }
 
 interface SharedWorkspaceSnapshot {
-  serverBootId?: string;
   version: number;
   datasetPeriod: 'ytd2026_live' | 'jan2027_csv' | 'nov2026_pdf';
   liveCsvKpis: unknown[] | null;
@@ -421,15 +420,12 @@ const SEED_ROUTINE_TASKS: RoutineTaskRecord[] = [
   },
 ];
 
-const SERVER_BOOT_ID = crypto.randomBytes(8).toString('hex');
-
 function createDefaultSharedWorkspace(): SharedWorkspaceSnapshot {
   const initialMonitoringRows = INITIAL_NATIONAL_MONITORING_ROWS.map((r) =>
     recomputeMonitoringRow(r)
   );
   const derived = deriveSkusAndOrdersFromMonitoring(initialMonitoringRows);
   return {
-    serverBootId: SERVER_BOOT_ID,
     version: 1,
     datasetPeriod: 'ytd2026_live',
     liveCsvKpis: null,
@@ -482,7 +478,6 @@ function loadSharedWorkspaceFromDisk(): SharedWorkspaceSnapshot {
       return {
         ...fallback,
         ...parsed,
-        serverBootId: SERVER_BOOT_ID,
         version: typeof parsed.version === 'number' && parsed.version >= 1 ? parsed.version : 1,
         tasks: Array.isArray(parsed.tasks) && parsed.tasks.length > 0 ? parsed.tasks : fallback.tasks,
         skus:
@@ -548,11 +543,7 @@ function broadcastWorkspaceEvent(
   eventName: 'snapshot' | 'workspace_update',
   snapshot: SharedWorkspaceSnapshot
 ) {
-  const stampedSnapshot: SharedWorkspaceSnapshot = {
-    ...snapshot,
-    serverBootId: SERVER_BOOT_ID,
-  };
-  const payload = `event: ${eventName}\ndata: ${JSON.stringify(stampedSnapshot)}\n\n`;
+  const payload = `event: ${eventName}\ndata: ${JSON.stringify(snapshot)}\n\n`;
   for (const client of sseClients) {
     if (!client.writableEnded) {
       client.write(payload);
@@ -978,7 +969,7 @@ function isAnyRole(role: unknown): role is AppRoleId {
 async function startServer() {
   const app = express();
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '2mb' }));
+  app.use(express.json({ limit: '512kb' }));
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, status: 'ready' });
@@ -1205,48 +1196,25 @@ async function startServer() {
   });
 
   // Shared real-time workspace state & Server-Sent Events (SSE) stream
-  app.get('/api/workspace/state', requireAuth, (req, res) => {
-    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-    const sinceVersionRaw =
-      typeof req.query.sinceVersion === 'string' ? Number(req.query.sinceVersion) : NaN;
-    const clientBootId = typeof req.query.bootId === 'string' ? req.query.bootId : '';
-    if (
-      Number.isFinite(sinceVersionRaw) &&
-      sinceVersionRaw === sharedWorkspace.version &&
-      clientBootId === SERVER_BOOT_ID
-    ) {
-      res.json({
-        unchanged: true,
-        version: sharedWorkspace.version,
-        serverBootId: SERVER_BOOT_ID,
-      });
-      return;
-    }
-    res.json({
-      snapshot: {
-        ...sharedWorkspace,
-        serverBootId: SERVER_BOOT_ID,
-      },
-    });
+  app.get('/api/workspace/state', requireAuth, (_req, res) => {
+    res.json({ snapshot: sharedWorkspace });
   });
 
   app.get('/api/workspace/stream', requireAuth, (req, res) => {
     res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-store, no-cache, no-transform');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');
     res.setHeader('X-Accel-Buffering', 'no');
     res.flushHeaders?.();
 
-    res.write(
-      `event: snapshot\ndata: ${JSON.stringify({ ...sharedWorkspace, serverBootId: SERVER_BOOT_ID })}\n\n`
-    );
+    res.write(`event: snapshot\ndata: ${JSON.stringify(sharedWorkspace)}\n\n`);
     sseClients.add(res);
 
     const keepalive = setInterval(() => {
       if (!res.writableEnded) {
         res.write(': keepalive\n\n');
       }
-    }, 15_000);
+    }, 25_000);
 
     req.on('close', () => {
       clearInterval(keepalive);
@@ -1277,7 +1245,7 @@ async function startServer() {
       role === 'regulatory_affairs';
     const canEditStock = role === 'admin' || isSharedSupplyRegRole;
     const canEditPipeline = role === 'admin' || isSharedSupplyRegRole;
-    const canEditKpis = role === 'admin' || role === 'kpi_lead';
+    const canEditKpis = role === 'admin' || role === 'kpi_lead' || isSharedSupplyRegRole;
     const isAdminUser = role === 'admin';
 
     let actionSummary = '';
@@ -1285,7 +1253,7 @@ async function startServer() {
     switch (payload.type) {
       case 'SYNC_NOV_2026_REF': {
         if (!canEditKpis) {
-          res.status(403).json({ error: 'Only Admin or Operation Head can sync YTD 2026 KPIs.' });
+          res.status(403).json({ error: 'Only Admin or KPI Lead can sync YTD 2026 KPIs.' });
           return;
         }
         sharedWorkspace.datasetPeriod = 'ytd2026_live';
@@ -1795,7 +1763,6 @@ async function startServer() {
       timestamp: new Date().toISOString(),
     };
 
-    sharedWorkspace.serverBootId = SERVER_BOOT_ID;
     sharedWorkspace.version += 1;
     sharedWorkspace.lastUpdatedBy = activityEntry;
     sharedWorkspace.activityFeed = [activityEntry, ...sharedWorkspace.activityFeed].slice(0, 25);

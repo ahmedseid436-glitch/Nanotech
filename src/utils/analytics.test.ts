@@ -87,7 +87,6 @@ import {
 import {
   INITIAL_NATIONAL_MONITORING_ROWS,
   computeAdAmc,
-  computeAItemStockoutSummary,
   computeProcurementLeadTimeDays,
   computeProjectedOutOfStockDate,
   deriveSkusAndOrdersFromMonitoring,
@@ -192,22 +191,13 @@ test('Order refill calculator detects under-min and overstock SKUs accurately', 
 
 test('Objective KPI Formula Engine computes K1 and K4 accurately', () => {
   const k1Spec = KPI_FORMULA_SPECS.find((s) => s.code === 'K1')!;
-  assert.equal(k1Spec.slaLabel, '0 Days');
-  assert.equal(k1Spec.unitSuffix, 'Days');
-
-  const k1Zero = evaluateKpiFormula(k1Spec, { ecDos: 0, condomDos: 0, skitDos: 0 });
-  assert.equal(k1Zero.formattedActual, '0 Days');
+  const k1Zero = evaluateKpiFormula(k1Spec, { num: 0, den: 100 });
   assert.equal(k1Zero.achievementPct, 100);
   assert.equal(k1Zero.status, 'On Track');
 
-  const k1Watch = evaluateKpiFormula(k1Spec, { ecDos: 2, condomDos: 0, skitDos: 2 });
-  assert.equal(k1Watch.formattedActual, '4 Days');
-  assert.equal(k1Watch.achievementPct, 84);
+  const k1Watch = evaluateKpiFormula(k1Spec, { num: 3.33, den: 100 });
+  assert.equal(k1Watch.achievementPct, 65);
   assert.equal(k1Watch.status, 'Watch');
-
-  const k1AtRisk = evaluateKpiFormula(k1Spec, { ecDos: 60, condomDos: 0, skitDos: 60 });
-  assert.equal(k1AtRisk.formattedActual, '120 Days');
-  assert.equal(k1AtRisk.status, 'At Risk');
 
   const k4Spec = KPI_FORMULA_SPECS.find((s) => s.code === 'K4')!;
   const k4Current = evaluateKpiFormula(k4Spec, { num: 832, den: 8 });
@@ -508,14 +498,14 @@ test('RBAC role policies unify Supply/Procurement/Regulatory ops, grant CD/DCD f
   assert.equal(admin.permissions.isReadOnly, false);
   assert.equal(admin.permissions.hideOperationsKpis, false);
 
-  // Inventory & Fulfillment, Procurement, and Regulatory Affairs share operational stock/pipeline role capabilities (KPIs & 2027 SLA targets are view-only; editable only by Admin & Operation Head)
+  // Inventory & Fulfillment, Procurement, and Regulatory Affairs share the same operational role capabilities
   for (const opsRoleId of ['inventory_fulfillment', 'procurement', 'regulatory_affairs'] as const) {
     const def = ROLE_DEFINITIONS[opsRoleId];
     assert.equal(def.defaultLanding, 'inventory');
     assert.deepEqual(def.allowedSections, ['inventory', 'kpis', 'calculator']);
     assert.equal(def.permissions.canEditStock, true);
     assert.equal(def.permissions.canEditPipeline, true);
-    assert.equal(def.permissions.canEditKpis, false);
+    assert.equal(def.permissions.canEditKpis, true);
     assert.equal(def.permissions.canPresentSmt, false);
     assert.equal(def.permissions.hideOperationsKpis, false);
     assert.deepEqual(def.permissions.editableTaskDepartments, [
@@ -524,10 +514,6 @@ test('RBAC role policies unify Supply/Procurement/Regulatory ops, grant CD/DCD f
       'REGULATORY AFFAIRS',
     ]);
   }
-
-  // Only Admin and Operation Head (kpi_lead) may edit KPIs & 2027 SLA targets
-  assert.equal(ROLE_DEFINITIONS.admin.permissions.canEditKpis, true);
-  assert.equal(ROLE_DEFINITIONS.kpi_lead.permissions.canEditKpis, true);
 
   // SMT Executive (CD & Deputy CD): Read-only across all KPIs, stock status, pipeline order status, and SMT Review (cannot Present SMT)
   const smtExec = ROLE_DEFINITIONS.smt_readonly;
@@ -1183,49 +1169,6 @@ test('Procurement lead time, dynamic 2027 SLA target scoring, monthly OTD cadenc
   assert.equal(spendSummary.totalBudgetCapUsd, 800000);
   assert.equal(spendSummary.budgetUtilizationPct, 96.3);
 });
-
-test('Automatic K1 A-Item Stock-out Days calculates DOS > 0d, 3 A-Item >=6m rule, and meets target in Days', () => {
-  // 1. Live calculation on attached monthly_stock_d6c09c94.csv (Mela -One 60d + SAFE- T-KIT 60d = 120 Days)
-  const autoFromAttached = computeAItemStockoutSummary(INITIAL_NATIONAL_MONITORING_ROWS);
-  assert.equal(autoFromAttached.dosPositiveItemCount, 2);
-  assert.equal(autoFromAttached.dosPositiveTotalDays, 120);
-  assert.equal(autoFromAttached.formattedDaysActual, '120 Days');
-
-  const eval120 = computeKpiAchievementAndStatus('K1', autoFromAttached.formattedDaysActual, '0 Days');
-  assert.equal(eval120.actualNumeric, 120);
-  assert.equal(eval120.status, 'At Risk');
-
-  // 2. When DOS > 0d is cleared across National Stock & Pipeline, K1 automatically meets 0 Days target
-  const clearedRows = INITIAL_NATIONAL_MONITORING_ROWS.map((r) => ({ ...r, dosDays: 0 }));
-  const clearedAuto = computeAItemStockoutSummary(clearedRows);
-  assert.equal(clearedAuto.dosPositiveTotalDays, 0);
-  assert.equal(clearedAuto.formattedDaysActual, '0 Days');
-  const evalZero = computeKpiAchievementAndStatus('K1', clearedAuto.formattedDaysActual, '0 Days');
-  assert.equal(evalZero.achievementPct, 100);
-  assert.equal(evalZero.status, 'On Track');
-
-  // 3. 3 A-Item 6-month rule (>=6m = 1, <6m = 0 -> (1 + 1 + 0) / 3 * 100 = 66.7%)
-  const twoOfThreeRows = INITIAL_NATIONAL_MONITORING_ROWS.map((r) => {
-    if (r.itemName.toLowerCase().includes('mela')) {
-      return {
-        ...r,
-        dosDays: 0,
-        hubs: { ...r.hubs, centerSoh: r.averageSales * 7 }, // push EC above 6 months
-      };
-    }
-    return r;
-  });
-  const twoOfThreeSummary = computeAItemStockoutSummary(twoOfThreeRows);
-  assert.equal(twoOfThreeSummary.sixMonthScoreSum, 2);
-  assert.equal(twoOfThreeSummary.sixMonthReadinessPct, 66.7);
-  assert.equal(twoOfThreeSummary.formulaExpression, '(1 + 1 + 0) / 3 × 100 = 66.7%');
-
-  // 4. Custom Days target (e.g. <= 10 Days)
-  const customDaysTarget = computeKpiAchievementAndStatus('K1', '8 Days', '≤10 Days');
-  assert.equal(customDaysTarget.achievementPct, 100);
-  assert.equal(customDaysTarget.status, 'On Track');
-});
-
 
 
 

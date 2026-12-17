@@ -45,7 +45,6 @@ interface KpiLedgerViewProps {
   uploadedFileName: string | null;
   readOnly?: boolean;
   canOpenFormula?: boolean;
-  isAdmin?: boolean;
 }
 
 const KPI_SORT_LABELS: Record<KpiSortKey, string> = {
@@ -76,7 +75,6 @@ export function KpiLedgerView({
   uploadedFileName,
   readOnly = false,
   canOpenFormula = true,
-  isAdmin = false,
 }: KpiLedgerViewProps) {
   const [filters, setFilters] = useState<KpiFilterState>(DEFAULT_KPI_FILTERS);
   const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -190,14 +188,12 @@ export function KpiLedgerView({
             <h1 className="font-display text-xl font-bold text-slate-900">
               Operations KPI YTD 2026 Ledger (K1–K20)
             </h1>
-            {isAdmin && (
-              <p className="text-xs text-slate-500 mt-0.5">
-                Showing {filteredAndSorted.length} of {kpis.length} indicators (10 Corporate K1–K10 · 10 Process K11–K20)
-                {uploadedFileName
-                  ? ` · Active Sheet: ${uploadedFileName}`
-                  : ' · Click any KPI name for Historical Breakdown & Forecasts'}
-              </p>
-            )}
+            <p className="text-xs text-slate-500 mt-0.5">
+              Showing {filteredAndSorted.length} of {kpis.length} indicators (10 Corporate K1–K10 · 10 Process K11–K20)
+              {uploadedFileName
+                ? ` · Active Sheet: ${uploadedFileName}`
+                : ' · Click any KPI name for Historical Breakdown & Forecasts'}
+            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
